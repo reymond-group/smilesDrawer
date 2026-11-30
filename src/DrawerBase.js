@@ -2966,7 +2966,7 @@ export default class DrawerBase {
                 }
                 else {
                     let a = this.getLastAngle(vertex.id);
-                    a = (a >= 0) ? 1.0472 : -1.0472;
+                    a = (a >= 0) ? Math.PI / 3 : -Math.PI / 3;
 
                     // Handle configuration around double bonds
                     if (previousVertex && !doubleBondConfigSet) {
@@ -3004,10 +3004,7 @@ export default class DrawerBase {
             }
             else if (neighbours.length === 2) {
                 // If the previous vertex comes out of a ring, it doesn't have an angle set
-                let a = vertex.angle;
-                if (!a) {
-                    a = 1.0472;
-                }
+                let a = vertex.angle || Math.PI / 3;
 
                 // Check for the longer subtree - always go with cis for the longer subtree
                 let subTreeDepthA = this.graph.getTreeDepth(neighbours[0], vertex.id);
