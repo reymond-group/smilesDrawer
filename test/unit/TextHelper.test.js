@@ -1,5 +1,4 @@
 import {describe, it, expect} from 'vitest';
-import {createJSDOM}          from '../helpers';
 
 import TextHelper from '../../src/TextHelper.ts';
 
@@ -115,7 +114,6 @@ describe('TextHelper', () => {
 
     describe('measure', () => {
         it('falls back to estimated text size when canvas is unavailable', () => {
-            const dom  = createJSDOM();
             const dims = TextHelper.measure('CH₃', 11, 'Helvetica');
 
             expect(dims.width).toBeGreaterThan(0);

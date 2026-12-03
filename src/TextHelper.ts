@@ -29,18 +29,23 @@ export class TextMeasurer {
     calculate: (text: string) => Dimensions;
 
     constructor(font: string, cache?: MeasurementCache) {
-        this.canvas  = document.createElement('canvas');
-        this.context = this.canvas.getContext('2d');
-        this.cache   = cache || new NullCache();
+        this.cache = cache || new NullCache();
 
-        if (this.context) {
+        let canvas  = undefined;
+        let context = undefined;
+        if (typeof document !== 'undefined') {
+            canvas  = document.createElement('canvas');
+            context = canvas.getContext('2d');
+        }
+
+        if (context) {
             // The measureText() function can be unreliable at small sizes.
             // So we measure at a standard size, then scale the result.
-            this.context.font         = '16pt ' + font;
-            this.context.textBaseline = 'alphabetic';
+            context.font         = '16pt ' + font;
+            context.textBaseline = 'alphabetic';
 
             this.calculate = (text: string): Dimensions => {
-                const m = this.context.measureText(text);
+                const m = context.measureText(text);
                 const w = Math.abs(m.actualBoundingBoxLeft)   + Math.abs(m.actualBoundingBoxRight);
                 const h = Math.abs(m.actualBoundingBoxAscent) + Math.abs(m.actualBoundingBoxDescent);
 
