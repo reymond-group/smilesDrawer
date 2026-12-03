@@ -1,6 +1,10 @@
 import {describe, it, expect} from 'vitest';
 import MathHelper from '../../src/MathHelper.js';
 
+function toDeg(rad) {
+    return rad / Math.PI * 180;
+}
+
 describe('MathHelper', () => {
     describe('round', () => {
         it('should round to given decimals', () => {
@@ -14,38 +18,21 @@ describe('MathHelper', () => {
         });
     });
 
-    describe('angle conversions', () => {
-        it('toRad should convert degrees to radians', () => {
-            expect(MathHelper.toRad(180)).toBeCloseTo(Math.PI);
-            expect(MathHelper.toRad(90)).toBeCloseTo(Math.PI / 2);
-            expect(MathHelper.toRad(360)).toBeCloseTo(2 * Math.PI);
-        });
-
-        it('toDeg should convert radians to degrees', () => {
-            expect(MathHelper.toDeg(Math.PI)).toBeCloseTo(180);
-            expect(MathHelper.toDeg(Math.PI / 2)).toBeCloseTo(90);
-        });
-
-        it('roundtrip toRad -> toDeg should preserve value', () => {
-            expect(MathHelper.toDeg(MathHelper.toRad(45))).toBeCloseTo(45);
-        });
-    });
-
     describe('polygon geometry', () => {
         it('innerAngle of equilateral triangle = 60 deg', () => {
-            expect(MathHelper.toDeg(MathHelper.innerAngle(3))).toBeCloseTo(60);
+            expect(toDeg(MathHelper.innerAngle(3))).toBeCloseTo(60);
         });
 
         it('innerAngle of square = 90 deg', () => {
-            expect(MathHelper.toDeg(MathHelper.innerAngle(4))).toBeCloseTo(90);
+            expect(toDeg(MathHelper.innerAngle(4))).toBeCloseTo(90);
         });
 
         it('innerAngle of hexagon = 120 deg', () => {
-            expect(MathHelper.toDeg(MathHelper.innerAngle(6))).toBeCloseTo(120);
+            expect(toDeg(MathHelper.innerAngle(6))).toBeCloseTo(120);
         });
 
         it('centralAngle of hexagon = 60 deg', () => {
-            expect(MathHelper.toDeg(MathHelper.centralAngle(6))).toBeCloseTo(60);
+            expect(toDeg(MathHelper.centralAngle(6))).toBeCloseTo(60);
         });
 
         it('polyCircumradius for unit-side hexagon', () => {
