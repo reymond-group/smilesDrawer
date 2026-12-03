@@ -9,34 +9,14 @@ class LRUCacheNode<K, V> {
         this.value = value;
         this.next  = next;
         this.prev  = null;
-    }
-};
 
-class LRUCacheIterator<K, V, T> implements Iterator<T> {
-    node:   LRUCacheNode<K, V> | null;
-    getter: (node: LRUCacheNode<K, V>) => T;
-
-    constructor(head: LRUCacheNode<K, V> | null, getter: (node: LRUCacheNode<K, V>) => T) {
-        this.node   = head;
-        this.getter = getter;
-    }
-
-    next(): IteratorResult<T> {
-        if (this.node) {
-            const value = this.getter(this.node);
-            this.node = this.node.next;
-            return {value: value, done: false};
-        }
-        else {
-            return {value: undefined, done: true};
+        if (next !== null) {
+            next.prev = this;
         }
     }
 };
 
 export default class LRUCache<K, V> {
-    static Node     = LRUCacheNode;
-    static Iterator = LRUCacheIterator;
-
     cap:  number;
     map:  Map<K, LRUCacheNode<K, V>>;
     head: LRUCacheNode<K, V> | null;
@@ -53,7 +33,7 @@ export default class LRUCache<K, V> {
         this.tail = null;
     }
 
-    [Symbol.iterator](): LRUCacheIterator<K, V, [K, V]> {
+    [Symbol.iterator](): Iterator<[K, V]> {
         return this.entries();
     }
 
@@ -87,8 +67,12 @@ export default class LRUCache<K, V> {
         return false;
     }
 
-    entries(): LRUCacheIterator<K, V, [K, V]> {
-        return new LRUCacheIterator(this.head, node => [node.key, node.value]);
+    *entries(): Iterator<[K, V]> {
+        let node = this.head;
+        while (node !== null) {
+            yield [node.key, node.value];
+            node = node.next;
+        }
     }
 
     forEach(callback: (value: V, key: K, cache: LRUCache<V, K>) => unknown, thisArg?: unknown) {
@@ -109,15 +93,21 @@ export default class LRUCache<K, V> {
 
     getOrInsert(key: K, value: V): V {
         const node = this.map.get(key);
-        if (node) return node.value;
+        if (node !== undefined) {
+            this.#promote(node);
+            return node.value;
+        }
 
         this.#insert(key, value);
         return value;
     }
 
-    getOrInstertComputed(key: K, f: (k: K) => V): V {
+    getOrInsertComputed(key: K, f: (k: K) => V): V {
         const node = this.map.get(key);
-        if (node)  return node.value;
+        if (node !== undefined) {
+            this.#promote(node);
+            return node.value;
+        }
 
         const value = f(key);
         this.#insert(key, value);
@@ -140,8 +130,12 @@ export default class LRUCache<K, V> {
         }
     }
 
-    keys(): LRUCacheIterator<K, V, K> {
-        return new LRUCacheIterator(this.head, node => node.key);
+    *keys(): Iterator<K> {
+        let node = this.head;
+        while (node !== null) {
+            yield node.key;
+            node = node.next;
+        }
     }
 
     get maxSize(): number {
@@ -166,7 +160,7 @@ export default class LRUCache<K, V> {
         }
     }
 
-    set(key: K, value: V) {
+    set(key: K, value: V): this {
         const node = this.map.get(key);
         if (node) {
             node.value = value;
@@ -183,7 +177,11 @@ export default class LRUCache<K, V> {
         return this.map.size;
     }
 
-    values(): LRUCacheIterator<K, V, V> {
-        return new LRUCacheIterator(this.head, node => node.value);
+    *values(): Iterator<V> {
+        let node = this.head;
+        while (node !== null) {
+            yield node.value;
+            node = node.next;
+        }
     }
 }
