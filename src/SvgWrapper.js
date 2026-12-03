@@ -1,5 +1,6 @@
 import Line       from './Line';
 import MathHelper from './MathHelper';
+import TextHelper from './TextHelper';
 import Vector2    from './Vector2';
 
 function makeid(length) {
@@ -269,42 +270,6 @@ export default class SvgWrapper {
 
         this.gradients.push(gradient);
         return `url(#${gradientId})`;
-    }
-
-    /**
-     * Create a tspan element for sub or super scripts that styles the text
-     * appropriately as one of those text types.
-     *
-     * @param {String} text the actual text
-     * @param {String} shift the type of text, either 'sub', or 'super'
-     */
-    createSubSuperScripts(text, shift) {
-        let elem = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
-        elem.setAttributeNS(null, 'baseline-shift', shift);
-        elem.appendChild(document.createTextNode(text));
-        elem.setAttributeNS(null, 'class', 'sub');
-
-        return elem;
-    }
-
-    static createUnicodeCharge(n) {
-        if (n === 1) {
-            return '⁺';
-        }
-
-        if (n === -1) {
-            return '⁻';
-        }
-
-        if (n > 1) {
-            return SvgWrapper.createUnicodeSuperscript(n) + '⁺';
-        }
-
-        if (n < -1) {
-            return SvgWrapper.createUnicodeSuperscript(n) + '⁻';
-        }
-
-        return '';
     }
 
     /**
@@ -653,20 +618,17 @@ export default class SvgWrapper {
         let display = elementName;
 
         if (charge !== 0 && charge !== null) {
-            display += SvgWrapper.createUnicodeCharge(charge);
+            display += TextHelper.createUnicodeCharge(charge);
         }
 
         if (isotope !== 0 && isotope !== null) {
-            display = SvgWrapper.createUnicodeSuperscript(isotope) + display;
+            display = TextHelper.createUnicodeSuperscript(isotope) + display;
         }
 
         text.push([display, elementName]);
 
-        if (hydrogens === 1) {
-            text.push(['H', 'H']);
-        }
-        else if (hydrogens > 1) {
-            text.push(['H' + SvgWrapper.createUnicodeSubscript(hydrogens), 'H']);
+        if (hydrogens > 0) {
+            text.push(['H' + TextHelper.createUnicodeCount(hydrogens), 'H']);
         }
 
         // TODO: Better handle exceptions
@@ -681,21 +643,18 @@ export default class SvgWrapper {
             let pe_display = pe.element;
 
             if (pe.count > 1) {
-                pe_display += SvgWrapper.createUnicodeSubscript(pe.count);
+                pe_display += TextHelper.createUnicodeSubscript(pe.count);
             }
 
             if (pe.charge) {
-                pe_display += SvgWrapper.createUnicodeCharge(pe.charge);
+                pe_display += TextHelper.createUnicodeCharge(pe.charge);
             }
 
             text.push([pe_display, pe.element]);
 
             const hcount = pe.hydrogenCount * pe.count;
-            if (hcount === 1) {
-                text.push(['H', 'H']);
-            }
-            else if (hcount > 1) {
-                text.push(['H' + SvgWrapper.createUnicodeSubscript(hcount), 'H']);
+            if (hcount > 0) {
+                text.push(['H' + TextHelper.createUnicodeCount(hcount), 'H']);
             }
         }
 
@@ -749,10 +708,10 @@ export default class SvgWrapper {
 
     write(text, direction, x, y, singleVertex) {
         const partWidths = text.map(part =>
-            SvgWrapper.measureText(part[0], this.opts.fontSizeLarge, this.opts.fontFamily).width);
+            TextHelper.measure(part[0], this.opts.fontSizeLarge, this.opts.fontFamily).width);
 
         // Measure element name only, without charge or isotope ...
-        let bbox = SvgWrapper.measureText(text[0][1], this.opts.fontSizeLarge, this.opts.fontFamily);
+        let bbox = TextHelper.measure(text[0][1], this.opts.fontSizeLarge, this.opts.fontFamily);
 
         // For left-direction text with charges/isotopes, account for
         // the extra width from decorations without inflating the bbox
@@ -930,92 +889,6 @@ export default class SvgWrapper {
         image.src = 'data:image/svg+xml;charset-utf-8,' + encodeURIComponent(this.svg.outerHTML);
     }
 
-    static createUnicodeSubscript(n) {
-        let result = '';
-
-        n.toString().split('').forEach((d) => {
-            result += ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'][parseInt(d)];
-        });
-
-        return result;
-    }
-
-    static createUnicodeSuperscript(n) {
-        let result = '';
-
-        n.toString().split('').forEach((d) => {
-            let parsed = parseInt(d);
-            if (Number.isFinite(parsed)) {
-                result += ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'][parsed];
-            }
-        });
-
-        return result;
-    }
-
-    static replaceNumbersWithSubscript(text) {
-        let subscriptNumbers = {0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉'};
-
-        for (const [key, value] of Object.entries(subscriptNumbers)) {
-            text = text.replaceAll(key, value);
-        }
-
-        return text;
-    }
-
-    static measureText(text, fontSize, fontFamily) {
-        const element = document.createElement('canvas');
-        const ctx = element.getContext('2d');
-        // In some environments (Node.js, JSDOM, CI runners) the canvas element
-        // exists but there is no graphics backend behind it causing getContext('2d')
-        // to return null
-        // Fall back to arithmetic estimation so the layout doesn't break
-        if (!ctx) {
-            return SvgWrapper.estimateTextSize(text, fontSize);
-        }
-
-        // In Firefox, the measureText() function is inconsistent at small font sizes.
-        // So measure a large(ish) font, then scale the measurements later.
-        const scale = fontSize / 16;
-        ctx.font = `16pt ${fontFamily}`;
-        const textMetrics = ctx.measureText(text);
-
-        const w = Math.abs(textMetrics.actualBoundingBoxLeft)   + Math.abs(textMetrics.actualBoundingBoxRight);
-        const h = Math.abs(textMetrics.actualBoundingBoxAscent) + Math.abs(textMetrics.actualBoundingBoxDescent);
-
-        return {
-            width:  w * scale,
-            height: h * scale,
-        };
-    }
-
-    static estimateTextSize(text, fontSize) {
-        let width = 0;
-
-        for (const char of String(text)) {
-            if (char === ' ') {
-                width += 0.35;
-            }
-            else if (/[A-Z]/.test(char)) {
-                width += 0.68;
-            }
-            else if (/[a-z]/.test(char)) {
-                width += 0.56;
-            }
-            else if (/[0-9]/.test(char)) {
-                width += 0.55;
-            }
-            else {
-                width += 0.45;
-            }
-        }
-
-        return {
-            width:  fontSize * width,
-            height: fontSize,
-        };
-    }
-
     /**
      * Convert an SVG to a canvas. Warning: This happens async!
      *
@@ -1090,14 +963,14 @@ export default class SvgWrapper {
 
         let lines = [];
         text.split('\n').forEach((line) => {
-            let dims = SvgWrapper.measureText(line, fontSize, fontFamily);
+            let dims = TextHelper.measure(line, fontSize, fontFamily);
             if (dims.width >= maxWidth) {
                 const words  = line.split(' ');
                 let   offset = 0;
 
                 for (let i = 0; i < words.length; i++) {
                     const part     = words.slice(offset, i + 1).join(' ');
-                    const partDims = SvgWrapper.measureText(part, fontSize, fontFamily);
+                    const partDims = TextHelper.measure(part, fontSize, fontFamily);
 
                     if (partDims.width > maxWidth && i > offset) {
                         lines.push(words.slice(offset, i).join(' '));
@@ -1123,7 +996,7 @@ export default class SvgWrapper {
             tspanElem.setAttributeNS(null, 'y', `${i + 1}em`);
             textElem.appendChild(tspanElem);
 
-            const dims = SvgWrapper.measureText(line, fontSize, fontFamily);
+            const dims = TextHelper.measure(line, fontSize, fontFamily);
             maxLineWidth = Math.max(maxLineWidth, dims.width);
         });
 
@@ -1133,7 +1006,6 @@ export default class SvgWrapper {
         svg.appendChild(textElem);
 
         // The extra 0.4 here is to account for any subscripts on the bottom line.
-        // The factor of 4 / 3 is to convert from points to CSS pixels (1in = 72pt = 96px).
-        return {svg: svg, width: maxLineWidth, height: (lines.length + 0.4) * fontSize * 4 / 3};
+        return {svg: svg, width: maxLineWidth, height: (lines.length + 0.4) * TextHelper.pt2px(fontSize)};
     }
 }

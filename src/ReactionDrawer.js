@@ -2,6 +2,7 @@ import formulaToCommonName from './FormulaToCommonName';
 import Options             from './Options.js';
 import SvgDrawer           from './SvgDrawer';
 import SvgWrapper          from './SvgWrapper';
+import TextHelper          from './TextHelper';
 import ThemeManager        from './ThemeManager';
 
 export default class ReactionDrawer {
@@ -206,7 +207,7 @@ export default class ReactionDrawer {
                 text = formulaToCommonName[text];
             }
 
-            reagentsText += SvgWrapper.replaceNumbersWithSubscript(text);
+            reagentsText += TextHelper.replaceNumbersWithSubscripts(text);
         }
 
         textAbove = textAbove.replace('{reagents}', reagentsText);
