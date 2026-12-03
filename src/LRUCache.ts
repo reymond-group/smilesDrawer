@@ -67,7 +67,7 @@ export default class LRUCache<K, V> {
         return false;
     }
 
-    *entries(): Iterator<[K, V]> {
+    * entries(): Iterator<[K, V]> {
         let node = this.head;
         while (node !== null) {
             yield [node.key, node.value];
@@ -130,7 +130,7 @@ export default class LRUCache<K, V> {
         }
     }
 
-    *keys(): Iterator<K> {
+    * keys(): Iterator<K> {
         let node = this.head;
         while (node !== null) {
             yield node.key;
@@ -178,7 +178,7 @@ export default class LRUCache<K, V> {
         return this.map.size;
     }
 
-    *values(): Iterator<V> {
+    * values(): Iterator<V> {
         let node = this.head;
         while (node !== null) {
             yield node.value;
