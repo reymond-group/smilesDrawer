@@ -1,32 +1,5 @@
-import {describe, it, expect} from 'vitest';
+import {describe, it, expect, vi} from 'vitest';
 import LRUCache from '../../src/LRUCache.ts';
-
-function makeCache(size, maxSize = 100) {
-    const cache = new LRUCache(maxSize);
-
-    for (let i = size - 1; i >= 0; --i) {
-        const k = DATA[i][0];
-        const v = DATA[i][1];
-        cache.set(k, v);
-    }
-
-    return cache;
-}
-
-function firstKey(cache) {
-    return cache.keys().next().value;
-}
-
-function sanityCheck(cache) {
-    let prev = null;
-    let curr = cache.head;
-
-    while (curr !== null) {
-        expect(curr.prev).toBe(prev);
-        prev = curr;
-        curr = curr.next;
-    }
-}
 
 const DATA = [
     ['i',      1],
@@ -51,6 +24,43 @@ const DATA = [
     ['xx',    20],
 ];
 
+// This function adds the first `size` key-value pairs from DATA to the cache in reverse order.
+// Iterating over the result will yield the keys in numerical order: i, ii, iii, iv, etc.
+function makeCache(size, maxSize = 100) {
+    const cache = new LRUCache(maxSize);
+
+    for (let i = size - 1; i >= 0; --i) {
+        const k = DATA[i][0];
+        const v = DATA[i][1];
+        cache.set(k, v);
+    }
+
+    return cache;
+}
+
+function firstKey(cache) {
+    return cache.keys().next().value;
+}
+
+function sanityCheck(cache) {
+    let prev = null;
+    let curr = cache.head;
+    let size = 0;
+
+    while (curr !== null) {
+        expect(curr.prev).toBe(prev);
+        expect(cache.map.get(curr.key)).toBe(curr);
+
+        prev = curr;
+        curr = curr.next;
+        size = size + 1;
+    }
+
+    expect(cache.tail).toBe(prev);
+    expect(cache.map.size).toBe(size);
+    expect(cache.size).toBe(size);
+}
+
 describe('LRUCache', () => {
     describe('constructor()', () => {
         it('should create an empty cache', () => {
@@ -61,6 +71,28 @@ describe('LRUCache', () => {
         it('should accept a maximum size argument', () => {
             const cache = new LRUCache(123);
             expect(cache.maxSize).toBe(123);
+        });
+    });
+
+    describe('[Symbol.iterator]()', () => {
+        it('should defer to the entries() function', () => {
+            const cache = makeCache(3);
+            const spy   = vi.spyOn(cache, 'entries');
+
+            const entries = cache.entries();
+            expect(spy).toHaveBeenCalledTimes(1);
+            expect(spy).toHaveLastReturnedWith(entries);
+        });
+
+        it('should be useable in a for-of loop', () => {
+            let cache = makeCache(5);
+            let index = 0;
+
+            for (const [k, v] of cache) {
+                expect(k).toBe(DATA[index][0]);
+                expect(v).toBe(DATA[index][1]);
+                index += 1;
+            }
         });
     });
 
@@ -127,30 +159,42 @@ describe('LRUCache', () => {
             expect(cache.size).toBe(1);
 
             cache.delete('i');
+            sanityCheck(cache);
             expect(cache.has('i')).toBe(false);
             expect(cache.size).toBe(0);
         });
 
-        it('should be able to remove the head item', () => {
+        it('should correctly remove the head item', () => {
             const cache = makeCache(7);
 
-            cache.delete('i');
-            cache.delete('ii');
-            cache.delete('iii');
-            cache.delete('iv');
+            for (const key of ['i', 'ii', 'iii', 'iv']) {
+                cache.delete(key);
+                sanityCheck(cache);
+            }
 
             expect([...cache.keys()]).toEqual(['v', 'vi', 'vii']);
         });
 
-        it('should be able to remove the tail item', () => {
+        it('should correctly remove the tail item', () => {
             const cache = makeCache(7);
 
-            cache.delete('vii');
-            cache.delete('vi');
-            cache.delete('v');
-            cache.delete('iv');
+            for (const key of ['vii', 'vi', 'v', 'iv']) {
+                cache.delete(key);
+                sanityCheck(cache);
+            }
 
             expect([...cache.keys()]).toEqual(['i', 'ii', 'iii']);
+        });
+
+        it('should correctly remove middle items', () => {
+            const cache = makeCache(7);
+
+            for (const key of ['iii', 'vi', 'v', 'ii', 'iv']) {
+                cache.delete(key);
+                sanityCheck(cache);
+            }
+
+            expect([...cache.keys()]).toEqual(['i', 'vii']);
         });
 
         it('should not change the order of other items', () => {
@@ -207,16 +251,16 @@ describe('LRUCache', () => {
             cache.set(3, 'The Great');
             cache.set(4, 'The Terrible');
 
-            let sum = 0;
-            let val = 'Ivans:';
+            let total = 0;
+            let ivans = [];
             cache.forEach(function(v, k, c) {
-                sum += k;
-                val += ' ' + v;
+                total += k;
+                ivans.push(v);
                 expect(c).toBe(cache);
             });
 
-            expect(sum).toEqual(9);
-            expect(val).toEqual('Ivans: The Terrible The Great The Fair');
+            expect(total).toEqual(9);
+            expect(ivans).toEqual(['The Terrible', 'The Great', 'The Fair']);
         });
 
         it('should accept a custom "this" argument', () => {
@@ -405,6 +449,42 @@ describe('LRUCache', () => {
                 'Saturn',
                 'Jupiter',
             ]);
+        });
+    });
+
+    // This is technically a private member function...
+    // But what we're really testing is that promotion works as expected.
+    describe('#promote()', () => {
+        it('should leave the a single item in place', () => {
+            const cache = makeCache(1);
+            cache.get('i');
+
+            expect(firstKey(cache)).toEqual('i');
+            sanityCheck(cache);
+        });
+
+        it('should leave the head item in place', () => {
+            const cache = makeCache(5);
+            cache.get('i');
+
+            expect(firstKey(cache)).toEqual('i');
+            sanityCheck(cache);
+        });
+
+        it('should promote items from the middle of the cache', () => {
+            const cache = makeCache(5);
+            cache.get('iii');
+
+            expect(firstKey(cache)).toEqual('iii');
+            sanityCheck(cache);
+        });
+
+        it('should promote items from the tail of the cache', () => {
+            const cache = makeCache(5);
+            cache.get('v');
+
+            expect(firstKey(cache)).toEqual('v');
+            sanityCheck(cache);
         });
     });
 

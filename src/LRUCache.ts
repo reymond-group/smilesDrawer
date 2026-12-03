@@ -155,6 +155,7 @@ export default class LRUCache<K, V> {
             node.prev.next = node.next;
             node.prev = null;
 
+            this.head.prev = node;
             node.next = this.head;
             this.head = node;
         }
