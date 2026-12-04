@@ -862,13 +862,12 @@ export default class DrawerBase {
                     let sourceVertexId = vertex.id;
                     let targetVertexId = openBonds.get(ringbondId)[0];
                     let targetRingbondBond = openBonds.get(ringbondId)[1];
-                    let edge = new Edge(sourceVertexId, targetVertexId, 1);
 
                     // The new edge goes from this vertex to the other vertex,
                     // so the bond from openBonds is the "reverse" bond.
-                    edge.setBondType(DrawerBase.getRingbondType(ringbondBond, targetRingbondBond));
+                    const bond = DrawerBase.getRingbondType(ringbondBond, targetRingbondBond);
+                    const edge = this.graph.addEdge(sourceVertexId, targetVertexId, bond);
 
-                    let edgeId = this.graph.addEdge(edge);
                     let targetVertex = this.graph.vertices[targetVertexId];
 
                     vertex.addRingbondChild(targetVertexId, j);
@@ -884,8 +883,8 @@ export default class DrawerBase {
                     }
                     targetVertex.addRingbondChild(sourceVertexId, targetRingbondIdx);
                     targetVertex.value.addNeighbouringElement(vertex.value.element);
-                    vertex.edges.push(edgeId);
-                    targetVertex.edges.push(edgeId);
+                    vertex.edges.push(edge.id);
+                    targetVertex.edges.push(edge.id);
 
                     openBonds.delete(ringbondId);
                 }

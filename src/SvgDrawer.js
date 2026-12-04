@@ -100,8 +100,8 @@ export default class SvgDrawer {
 
         // Reset options in case weights were added.
         if (weights !== null) {
-            this.opts.padding = optionBackup.padding;
-            this.opts.compactDrawing = optionBackup.padding;
+            this.opts.padding        = optionBackup.padding;
+            this.opts.compactDrawing = optionBackup.compactDrawing;
         }
 
         return svg;
