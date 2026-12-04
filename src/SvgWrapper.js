@@ -423,10 +423,10 @@ export default class SvgWrapper {
             end = l;
         }
 
-        let t = Vector2.add(start, Vector2.multiplyScalar(normals[0], this.halfBondThickness)),
-            u = Vector2.add(end, Vector2.multiplyScalar(normals[0], 3.0 + this.opts.fontSizeLarge / 4.0)),
-            v = Vector2.add(end, Vector2.multiplyScalar(normals[1], 3.0 + this.opts.fontSizeLarge / 4.0)),
-            w = Vector2.add(start, Vector2.multiplyScalar(normals[1], this.halfBondThickness));
+        const t = Vector2.add(start, Vector2.multiply(normals[0], this.halfBondThickness));
+        const u = Vector2.add(end,   Vector2.multiply(normals[0], 3.0 + this.opts.fontSizeLarge / 4.0));
+        const v = Vector2.add(end,   Vector2.multiply(normals[1], 3.0 + this.opts.fontSizeLarge / 4.0));
+        const w = Vector2.add(start, Vector2.multiply(normals[1], this.halfBondThickness));
 
         const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
         polygon.setAttributeNS(null, 'points', `${t.x},${t.y} ${u.x},${u.y} ${v.x},${v.y} ${w.x},${w.y}`);
@@ -487,14 +487,14 @@ export default class SvgWrapper {
             step = 1.25 / (length / (this.opts.bondLength / 10.0));
 
         for (let t = 0.0; t < 1.0; t += step) {
-            let to = Vector2.multiplyScalar(dir, t * length),
+            let to = Vector2.multiply(dir, t * length),
                 startDash = Vector2.add(start, to),
                 width = this.opts.fontSizeLarge / 2.0 * t,
-                dashOffset = Vector2.multiplyScalar(normals[0], width);
+                dashOffset = Vector2.multiply(normals[0], width);
 
             startDash.subtract(dashOffset);
             let endDash = startDash.clone();
-            endDash.add(Vector2.multiplyScalar(dashOffset, 2.0));
+            endDash.add(Vector2.multiply(dashOffset, 2.0));
 
             this.drawLine(new Line(startDash, endDash), false, color);
         }

@@ -231,7 +231,7 @@ export default class Line {
         let f = Vector2.subtract(this.to, this.from);
 
         f.normalize();
-        f.multiplyScalar(by);
+        f.multiply(by);
 
         this.from.add(f);
 
@@ -248,7 +248,7 @@ export default class Line {
         let f = Vector2.subtract(this.from, this.to);
 
         f.normalize();
-        f.multiplyScalar(by);
+        f.multiply(by);
 
         this.to.add(f);
 
@@ -299,7 +299,7 @@ export default class Line {
         let f = Vector2.subtract(this.from, this.to);
 
         f.normalize();
-        f.multiplyScalar(by / 2.0);
+        f.multiply(by / 2.0);
 
         this.to.add(f);
         this.from.subtract(f);
