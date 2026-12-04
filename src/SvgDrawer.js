@@ -227,8 +227,8 @@ export default class SvgDrawer {
             normals = preprocessor.getEdgeNormals(edge),
             // Create a point on each side of the line
             sides = [
-                Vector2.multiplyScalar(normals[0], 10).add(a),
-                Vector2.multiplyScalar(normals[1], 10).add(a),
+                Vector2.multiply(normals[0], 10).add(a),
+                Vector2.multiply(normals[1], 10).add(a),
             ];
 
         // The third condition handles aromatic bonds inside a bridged ring
@@ -262,8 +262,8 @@ export default class SvgDrawer {
                 let lcr = preprocessor.getLargestOrAromaticCommonRing(vertexA, vertexB);
                 let center = lcr.center;
 
-                normals[0].multiplyScalar(opts.bondSpacing);
-                normals[1].multiplyScalar(opts.bondSpacing);
+                normals[0].multiply(opts.bondSpacing);
+                normals[1].multiply(opts.bondSpacing);
 
                 // Choose the normal that is on the same side as the center
                 let line = null;
@@ -315,8 +315,8 @@ export default class SvgDrawer {
             }
         }
         else if (edge.bondType === '#') {
-            normals[0].multiplyScalar(opts.bondSpacing / 1.5);
-            normals[1].multiplyScalar(opts.bondSpacing / 1.5);
+            normals[0].multiply(opts.bondSpacing / 1.5);
+            normals[1].multiply(opts.bondSpacing / 1.5);
 
             let lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
             let lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
@@ -556,7 +556,7 @@ export default class SvgDrawer {
      * @param {Number} spacing value to multiply normals by
      */
     multiplyNormals(normals, spacing) {
-        normals[0].multiplyScalar(spacing);
-        normals[1].multiplyScalar(spacing);
+        normals[0].multiply(spacing);
+        normals[1].multiply(spacing);
     }
 }

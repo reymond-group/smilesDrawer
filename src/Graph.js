@@ -921,7 +921,7 @@ export default class Graph {
                         direction.normalize();
                     }
 
-                    point = direction.multiplyScalar(innerRadius).add(center.clone());
+                    point = direction.multiply(innerRadius).add(center);
                 }
                 else {
                     point.x += Math.cos(i * perimeterAngle) * innerRadius;

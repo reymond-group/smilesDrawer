@@ -1848,8 +1848,8 @@ export default class DrawerBase {
 
         // Create a point on each side of the line
         const sides = [
-            Vector2.multiplyScalar(normals[0], 10).add(a),
-            Vector2.multiplyScalar(normals[1], 10).add(a),
+            Vector2.multiply(normals[0], 10).add(a),
+            Vector2.multiply(normals[1], 10).add(a),
         ];
 
         // The third condition handles aromatic bonds inside a bridged ring
@@ -1879,8 +1879,8 @@ export default class DrawerBase {
                 let lcr = this.getLargestOrAromaticCommonRing(vertexA, vertexB);
                 let center = lcr.center;
 
-                normals[0].multiplyScalar(this.opts.bondSpacing);
-                normals[1].multiplyScalar(this.opts.bondSpacing);
+                normals[0].multiply(this.opts.bondSpacing);
+                normals[1].multiply(this.opts.bondSpacing);
 
                 // Choose the normal that is on the same side as the center
                 let line = null;
@@ -1906,8 +1906,8 @@ export default class DrawerBase {
                 this.canvasWrapper.drawLine(new Line(a, b, elementA, elementB));
             }
             else if (edge.center || (vertexA.isTerminal() && vertexB.isTerminal())) {
-                normals[0].multiplyScalar(this.opts.halfBondSpacing);
-                normals[1].multiplyScalar(this.opts.halfBondSpacing);
+                normals[0].multiply(this.opts.halfBondSpacing);
+                normals[1].multiply(this.opts.halfBondSpacing);
 
                 let lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
                 let lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
@@ -1918,8 +1918,8 @@ export default class DrawerBase {
             else if ((s.anCount == 0 && s.bnCount > 1) || (s.bnCount == 0 && s.anCount > 1)) {
                 // Both lines are the same length here
                 // Add the spacing to the edges (which are of unit length)
-                normals[0].multiplyScalar(this.opts.halfBondSpacing);
-                normals[1].multiplyScalar(this.opts.halfBondSpacing);
+                normals[0].multiply(this.opts.halfBondSpacing);
+                normals[1].multiply(this.opts.halfBondSpacing);
 
                 let lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
                 let lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
@@ -1928,8 +1928,8 @@ export default class DrawerBase {
                 this.canvasWrapper.drawLine(lineB);
             }
             else if (s.sideCount[0] > s.sideCount[1]) {
-                normals[0].multiplyScalar(this.opts.bondSpacing);
-                normals[1].multiplyScalar(this.opts.bondSpacing);
+                normals[0].multiply(this.opts.bondSpacing);
+                normals[1].multiply(this.opts.bondSpacing);
 
                 let line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
 
@@ -1938,8 +1938,8 @@ export default class DrawerBase {
                 this.canvasWrapper.drawLine(new Line(a, b, elementA, elementB));
             }
             else if (s.sideCount[0] < s.sideCount[1]) {
-                normals[0].multiplyScalar(this.opts.bondSpacing);
-                normals[1].multiplyScalar(this.opts.bondSpacing);
+                normals[0].multiply(this.opts.bondSpacing);
+                normals[1].multiply(this.opts.bondSpacing);
 
                 let line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
 
@@ -1948,8 +1948,8 @@ export default class DrawerBase {
                 this.canvasWrapper.drawLine(new Line(a, b, elementA, elementB));
             }
             else if (s.totalSideCount[0] > s.totalSideCount[1]) {
-                normals[0].multiplyScalar(this.opts.bondSpacing);
-                normals[1].multiplyScalar(this.opts.bondSpacing);
+                normals[0].multiply(this.opts.bondSpacing);
+                normals[1].multiply(this.opts.bondSpacing);
 
                 let line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
 
@@ -1958,8 +1958,8 @@ export default class DrawerBase {
                 this.canvasWrapper.drawLine(new Line(a, b, elementA, elementB));
             }
             else if (s.totalSideCount[0] <= s.totalSideCount[1]) {
-                normals[0].multiplyScalar(this.opts.bondSpacing);
-                normals[1].multiplyScalar(this.opts.bondSpacing);
+                normals[0].multiply(this.opts.bondSpacing);
+                normals[1].multiply(this.opts.bondSpacing);
 
                 let line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
 
@@ -1969,8 +1969,8 @@ export default class DrawerBase {
             }
         }
         else if (edge.bondType === '#') {
-            normals[0].multiplyScalar(this.opts.bondSpacing / 1.5);
-            normals[1].multiplyScalar(this.opts.bondSpacing / 1.5);
+            normals[0].multiply(this.opts.bondSpacing / 1.5);
+            normals[1].multiply(this.opts.bondSpacing / 1.5);
 
             let lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
             let lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
@@ -2285,8 +2285,8 @@ export default class DrawerBase {
                 let r = MathHelper.polyCircumradius(this.opts.bondLength, neighbour.getSize());
                 let apothem = MathHelper.apothem(r, neighbour.getSize());
 
-                normals[0].multiplyScalar(apothem).add(midpoint);
-                normals[1].multiplyScalar(apothem).add(midpoint);
+                normals[0].multiply(apothem).add(midpoint);
+                normals[1].multiply(apothem).add(midpoint);
 
                 // Pick the normal which results in a larger distance to the previous center
                 // Also check whether it's inside another ring
@@ -2326,7 +2326,7 @@ export default class DrawerBase {
                 // Get the distance from the vertex to the center
                 let r = MathHelper.polyCircumradius(this.opts.bondLength, neighbour.getSize());
 
-                nextCenter.multiplyScalar(r);
+                nextCenter.multiply(r);
                 nextCenter.add(vertexA.position);
 
                 if (!neighbour.positioned) {
@@ -2523,7 +2523,7 @@ export default class DrawerBase {
             }
 
             let position = this.graph.vertices[vertex.id].position.clone();
-            position.multiplyScalar(s);
+            position.multiply(s);
             center.add(position);
         });
 
@@ -2846,7 +2846,7 @@ export default class DrawerBase {
                         }
                     }
 
-                    pos.invert().normalize().multiplyScalar(this.opts.bondLength).add(previousVertex.position);
+                    pos.invert().normalize().multiply(this.opts.bondLength).add(previousVertex.position);
                 }
                 else {
                     pos = joinedVertex.position.clone().rotateAround(Math.PI, previousVertex.position);
@@ -2882,7 +2882,7 @@ export default class DrawerBase {
                 nextCenter.normalize();
 
                 let r = MathHelper.polyCircumradius(this.opts.bondLength, nextRing.members.length);
-                nextCenter.multiplyScalar(r);
+                nextCenter.multiply(r);
                 nextCenter.add(vertex.position);
 
                 this.createRing(nextRing, nextCenter, vertex);
@@ -2899,7 +2899,7 @@ export default class DrawerBase {
 
                 let r = MathHelper.polyCircumradius(this.opts.bondLength, nextRing.getSize());
 
-                nextCenter.multiplyScalar(r);
+                nextCenter.multiply(r);
                 nextCenter.add(vertex.position);
 
                 this.createRing(nextRing, nextCenter, vertex);

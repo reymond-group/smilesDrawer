@@ -376,10 +376,10 @@ export default class CanvasWrapper {
             end = l;
         }
 
-        let t = Vector2.add(start, Vector2.multiplyScalar(normals[0], this.halfBondThickness));
-        let u = Vector2.add(end, Vector2.multiplyScalar(normals[0], 1.5 + this.halfBondThickness));
-        let v = Vector2.add(end, Vector2.multiplyScalar(normals[1], 1.5 + this.halfBondThickness));
-        let w = Vector2.add(start, Vector2.multiplyScalar(normals[1], this.halfBondThickness));
+        let t = Vector2.add(start, Vector2.multiply(normals[0], this.halfBondThickness));
+        let u = Vector2.add(end, Vector2.multiply(normals[0], 1.5 + this.halfBondThickness));
+        let v = Vector2.add(end, Vector2.multiply(normals[1], 1.5 + this.halfBondThickness));
+        let w = Vector2.add(start, Vector2.multiply(normals[1], this.halfBondThickness));
 
         ctx.beginPath();
         ctx.moveTo(t.x, t.y);
@@ -472,10 +472,10 @@ export default class CanvasWrapper {
 
         let changed = false;
         for (let t = 0.0; t < 1.0; t += step) {
-            let to = Vector2.multiplyScalar(dir, t * length);
+            let to = Vector2.multiply(dir, t * length);
             let startDash = Vector2.add(start, to);
             let width = 1.5 * t;
-            let dashOffset = Vector2.multiplyScalar(normals[0], width);
+            let dashOffset = Vector2.multiply(normals[0], width);
 
             if (!changed && t > 0.5) {
                 ctx.stroke();
@@ -486,7 +486,7 @@ export default class CanvasWrapper {
 
             startDash.subtract(dashOffset);
             ctx.moveTo(startDash.x, startDash.y);
-            startDash.add(Vector2.multiplyScalar(dashOffset, 2.0));
+            startDash.add(Vector2.multiply(dashOffset, 2.0));
             ctx.lineTo(startDash.x, startDash.y);
         }
 
