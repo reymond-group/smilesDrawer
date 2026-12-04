@@ -81,16 +81,8 @@ export default class Graph {
             parentVertex.spanningTreeChildren.push(vertex.id);
 
             // Add edge between this node and its parent
-            let edge = new Edge(parentVertexId, vertex.id, 1);
-
-            if (isBranch) {
-                edge.setBondType(vertex.value.branchBond || '-');
-            }
-            else {
-                edge.setBondType(parentVertex.value.bondType || '-');
-            }
-
-            this.addEdge(edge);
+            const bond = isBranch ? vertex.value.branchBond : parentVertex.value.bondType;
+            const edge = this.addEdge(parentVertexId, vertex.id, bond || '-');
         }
 
         let offset = node.ringbondCount + 1;
@@ -152,18 +144,20 @@ export default class Graph {
     /**
      * Add an edge to the graph.
      *
-     * @param {Edge} edge A new edge.
-     * @returns {Number} The edge id of the new edge.
+     * @param {number} sourceId - A vertex ID.
+     * @param {number} targetId - A vertex ID.
+     * @param {string} bondType - A SMILES bond symbol (default "-").
+     * @returns {Edge} The new edge.
      */
-    addEdge(edge) {
-        let source = this.vertices[edge.sourceId];
-        let target = this.vertices[edge.targetId];
-
-        edge.id = this.edges.length;
+    addEdge(sourceId, targetId, bondType = '-') {
+        const edge = new Edge(this.edges.length, sourceId, targetId, bondType);
         this.edges.push(edge);
 
-        this.vertexIdsToEdgeId[edge.sourceId + '_' + edge.targetId] = edge.id;
-        this.vertexIdsToEdgeId[edge.targetId + '_' + edge.sourceId] = edge.id;
+        const source = this.vertices[sourceId];
+        const target = this.vertices[targetId];
+
+        this.vertexIdsToEdgeId[sourceId + '_' + targetId] = edge.id;
+        this.vertexIdsToEdgeId[targetId + '_' + sourceId] = edge.id;
         edge.isPartOfAromaticRing = source.value.isPartOfAromaticRing && target.value.isPartOfAromaticRing;
 
         source.value.bondCount += edge.weight;
@@ -172,7 +166,7 @@ export default class Graph {
         source.edges.push(edge.id);
         target.edges.push(edge.id);
 
-        return edge.id;
+        return edge;
     }
 
     /**
