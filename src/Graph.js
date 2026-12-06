@@ -752,6 +752,53 @@ export default class Graph {
     }
 
     /**
+     * Move apart vertices that start at the same position before running a
+     * force-based layout. Only vertices that have not been positioned yet are
+     * moved. Each duplicate is shifted towards the layout center (or along a
+     * fixed direction if it sits on the center) by a fraction of a bond length,
+     * which is enough for Kamada-Kawai to pull the pair apart.
+     *
+     * @param {Float32Array} xs The x coordinates (modified in place).
+     * @param {Float32Array} ys The y coordinates (modified in place).
+     * @param {Boolean[]} positioned Whether each vertex is already positioned.
+     * @param {Vector2} center The center of the layout.
+     * @param {Number} bondLength The bond length.
+     */
+    static separateCoincidentPositions(xs, ys, positioned, center, bondLength) {
+        let epsilon = bondLength * 1e-3;
+        let offset  = bondLength * 0.1;
+
+        for (let i = 1; i < xs.length; i++) {
+            if (positioned[i]) {
+                continue;
+            }
+
+            for (let j = 0; j < i; j++) {
+                let dx = xs[i] - xs[j];
+                let dy = ys[i] - ys[j];
+
+                if (dx * dx + dy * dy >= epsilon * epsilon) {
+                    continue;
+                }
+
+                let rx = center.x - xs[i];
+                let ry = center.y - ys[i];
+                let r  = Math.sqrt(rx * rx + ry * ry);
+
+                if (r < offset) {
+                    rx = Math.cos(i);
+                    ry = Math.sin(i);
+                    r  = 1.0;
+                }
+
+                xs[i] += rx / r * offset;
+                ys[i] += ry / r * offset;
+                j = -1; // Check the new position against all earlier vertices again.
+            }
+        }
+    }
+
+    /**
      * Power iteration to find the dominant eigenvector of a symmetric matrix.
      * @param {Array[]} mat The matrix.
      * @param {number} n Size.
@@ -977,6 +1024,13 @@ export default class Graph {
                 a += angle;
             }
         }
+
+        // Some starting layouts can place two atoms at exactly the same point
+        // (e.g. MDS on a hexagonal prism gives an atom and its partner in the
+        // other hexagon the same coordinates). KK cannot separate such pairs:
+        // the distance between them is zero, so their energy terms are NaN and
+        // KK never picks them to move.
+        Graph.separateCoincidentPositions(arrPositionX, arrPositionY, arrPositioned, center, bondLength);
 
         // Create the matrix containing the lengths
         let matLength = Array(length);

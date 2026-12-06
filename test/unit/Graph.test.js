@@ -1,11 +1,33 @@
 import {describe, it, expect} from 'vitest';
 import Parser from '../../src/Parser.js';
 import Graph from '../../src/Graph.js';
+import Vector2 from '../../src/Vector2.js';
 
 describe('Graph', () => {
     function graphFromSmiles(smiles) {
         return new Graph(Parser.parse(smiles), true);
     }
+
+    describe('separateCoincidentPositions', () => {
+        it('moves an unpositioned vertex off a vertex at the same point', () => {
+            const xs = new Float32Array([10, 10, 0]);
+            const ys = new Float32Array([0, 0, 10]);
+
+            Graph.separateCoincidentPositions(xs, ys, [false, false, false], new Vector2(0, 0), 30);
+
+            expect(Math.hypot(xs[1] - xs[0], ys[1] - ys[0])).toBeGreaterThan(1);
+            expect([xs[0], ys[0], xs[2], ys[2]]).toEqual([10, 0, 0, 10]);
+        });
+
+        it('does not move vertices that are already positioned', () => {
+            const xs = new Float32Array([10, 10]);
+            const ys = new Float32Array([0, 0]);
+
+            Graph.separateCoincidentPositions(xs, ys, [true, true], new Vector2(0, 0), 30);
+
+            expect([xs[0], ys[0], xs[1], ys[1]]).toEqual([10, 0, 10, 0]);
+        });
+    });
 
     describe('construction from SMILES', () => {
         it('should build graph for methane (C)', () => {
