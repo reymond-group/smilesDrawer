@@ -391,7 +391,7 @@ export default class SvgDrawer {
             let isotope = 0;
             let element = atom.element;
             let hydrogens = atom.countImplicitHydrogens();
-            let dir = vertex.getTextDirection(graph.vertices, atom.hasAttachedPseudoElements);
+            let dir = vertex.getTextDirection(atom.hasAttachedPseudoElements);
             const showCarbonsMode = DrawerBase.getEffectiveShowCarbonsMode(opts);
             let isTerminal = (showCarbonsMode === 'terminal' || element !== 'C' || atom.hasAttachedPseudoElements) ? vertex.isTerminal() : false;
             let isCarbon = atom.element === 'C';
@@ -442,10 +442,10 @@ export default class SvgDrawer {
                     svgWrapper.drawBall(vertex.position.x, vertex.position.y, element);
                 }
             }
-            else if (vertex.getNeighbourCount() === 2 && vertex.forcePositioned == true) {
+            else if (vertex.neighbours.length === 2 && vertex.forcePositioned == true) {
                 // If there is a carbon which bonds are in a straight line, draw a dot
-                let a = graph.vertices[vertex.neighbours[0]].position;
-                let b = graph.vertices[vertex.neighbours[1]].position;
+                let a = vertex.neighbours[0].position;
+                let b = vertex.neighbours[1].position;
                 let angle = Vector2.threePointangle(vertex.position, a, b);
 
                 if (Math.abs(Math.PI - angle) < 0.1) {
