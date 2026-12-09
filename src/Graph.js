@@ -74,7 +74,7 @@ export default class Graph {
 
             // Add edge between this node and its parent
             const bond = isBranch ? vertex.value.branchBond : parentVertex.value.bondType;
-            const edge = this.addEdge(parentVertexId, vertex.id, bond || '-');
+            this.addEdge(parentVertexId, vertex.id, bond || '-');
         }
 
         let offset = node.ringbondCount + 1;
@@ -546,10 +546,10 @@ export default class Graph {
 
             callback(vertex);
 
-            for (const v of vertex.neighbours) {
-                if (!visited[v.id]) {
-                    visited[v.id] = true;
-                    queue.push(v.id);
+            for (const neighbour of vertex.neighbours) {
+                if (!visited[neighbour.id]) {
+                    visited[neighbour.id] = true;
+                    queue.push(neighbour.id);
                 }
             }
         }

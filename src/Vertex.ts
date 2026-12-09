@@ -59,6 +59,8 @@ export default class Vertex {
             this.parent = null;
         }
 
+        // TODO: I suspect previousPosition is redundant
+        // and should eventually be removed...
         this.angle            = undefined;
         this.positioned       = false;
         this.position         = new Vector2(0, 0);
@@ -123,7 +125,11 @@ export default class Vertex {
     }
 
     /**
-     * Returns true if this vertex is terminal (has no parent or child vertices), otherwise returns false. Always returns true if associated value has property hasAttachedPseudoElements set to true.
+     * Returns true if this vertex is terminal.
+     *
+     * A vertex is terminal if it has at most one neighbour.  Vertices with
+     * attached pseudo-elements are also always considered terminal (assuming
+     * that all extra neighbours have collapsed into a pseudo-element).
      *
      * @returns A boolean indicating whether or not this vertex is terminal.
      */
@@ -132,12 +138,19 @@ export default class Vertex {
     }
 
     /**
-     * Returns the angle of this vertexes positional vector. If a reference vector is supplied in relations to this vector, else in relations to the coordinate system.
+     * Returns the angle of this vertex's positional vector.
+     *
+     * - If a reference vector is supplied, it returns the angle in relation to this vector.
+     * - Otherwise, if this vertex has a previousPosition, in relation to the previousPosition.
+     * - Otherwise, in relation to the coordinate system.
      *
      * @param referenceVector - The reference vector, if any.
      * @returns The angle of this vertex.
      */
     getAngle(referenceVector?: Vector2): number {
+        // TODO: This function is suspiciously complicated!
+        // I suspect it can be replaced with an unconditional
+        // version that always requires a reference vector.
         let u = null;
 
         if (referenceVector) {
@@ -203,7 +216,7 @@ export default class Vertex {
     }
 
     /**
-     * Gets the next vertex in the ring in opposide direction to the supplied vertex id.
+     * Gets the next vertex in the ring in opposite direction to the supplied vertex id.
      *
      * @param vertices         - The array of vertices for the current molecule.
      * @param ringId           - The id of the ring containing this vertex.
