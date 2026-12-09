@@ -391,7 +391,7 @@ export default class SvgDrawer {
             let isotope = 0;
             let element = atom.element;
             let hydrogens = atom.countImplicitHydrogens();
-            let dir = vertex.getTextDirection(atom.hasAttachedPseudoElements);
+            let dir = vertex.getTextDirection(vertex.isTerminal());
             const showCarbonsMode = DrawerBase.getEffectiveShowCarbonsMode(opts);
             let isTerminal = (showCarbonsMode === 'terminal' || element !== 'C' || atom.hasAttachedPseudoElements) ? vertex.isTerminal() : false;
             let isCarbon = atom.element === 'C';

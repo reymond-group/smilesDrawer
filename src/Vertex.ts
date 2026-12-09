@@ -137,7 +137,7 @@ export default class Vertex {
      * @param referenceVector - The reference vector, if any.
      * @returns The angle of this vertex.
      */
-    getAngle(referenceVector?: Vector2) {
+    getAngle(referenceVector?: Vector2): number {
         let u = null;
 
         if (referenceVector) {
@@ -170,7 +170,7 @@ export default class Vertex {
         const angles = neighbours.map(n => this.getAngle(n.position));
         let textAngle = MathHelper.meanAngle(angles);
 
-        if (this.isTerminal() || onlyHorizontal) {
+        if (onlyHorizontal) {
             // Round to 0 or 180 if terminal or only horizontal allowed
             // With only this, text is written to the left if the angle is 90°/1.5708 rad (straight down).
             // So if angle is ~1.5708, force it a bit anti-clock-wise

@@ -2015,7 +2015,7 @@ export default class DrawerBase {
             let isotope = 0;
             let element = atom.element;
             let hydrogens = atom.countImplicitHydrogens();
-            let dir = vertex.getTextDirection();
+            let dir = vertex.getTextDirection(vertex.isTerminal());
             const showCarbonsMode = DrawerBase.getEffectiveShowCarbonsMode(this.opts);
             let isTerminal = (showCarbonsMode === 'terminal' || element !== 'C' || atom.hasAttachedPseudoElements) ? vertex.isTerminal() : false;
             let isCarbon = atom.element === 'C';
