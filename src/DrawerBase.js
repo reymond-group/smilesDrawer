@@ -671,10 +671,10 @@ export default class DrawerBase {
                     if (subTreeOverlap.value > this.opts.overlapSensitivity) {
                         let vertexA = this.graph.vertices[a];
                         let vertexB = this.graph.vertices[b];
-                        let neighboursB = vertexB.getNeighbours(a);
+                        let neighboursB = vertexB.neighbours.filter(n => n !== vertexA);
 
                         if (neighboursB.length === 1) {
-                            let neighbour = this.graph.vertices[neighboursB[0]];
+                            let neighbour = neighboursB[0];
                             let angle = neighbour.position.getRotateAwayFromAngle(vertexA.position, vertexB.position, MathHelper.toRad(120));
 
                             this.rotateSubtree(neighbour.id, vertexB.id, angle, vertexB.position);
@@ -1698,8 +1698,9 @@ export default class DrawerBase {
     chooseSide(vertexA, vertexB, sides) {
         // Check which side has more vertices
         // Get all the vertices connected to the both ends
-        let an = vertexA.getNeighbours(vertexB);
-        let bn = vertexB.getNeighbours(vertexA);
+        // TODO: Change this to a pair of loops to avoid unnecessary copying.
+        const an = vertexA.neighbours.filter(n => n !== vertexB);
+        const bn = vertexB.neighbours.filter(n => n !== vertexA);
 
         // All vertices connected to the edge vertexA to vertexB
         const tn = an.concat(bn);
@@ -3383,7 +3384,7 @@ export default class DrawerBase {
 
             let vertexA = this.graph.vertices[a];
             let vertexB = this.graph.vertices[b];
-            let neighboursB = vertexB.getNeighbours(vertexA);
+            let neighboursB = vertexB.neighbours.filter(n => n !== vertexA);
 
             // We only handle a very specific shape here:
             // after removing the pivot bond to vertexA, vertexB must connect to exactly two atoms.

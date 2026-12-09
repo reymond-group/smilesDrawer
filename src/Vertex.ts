@@ -203,16 +203,6 @@ export default class Vertex {
     }
 
     /**
-     * Returns an array of neighbouring vertices.
-     *
-     * @param skip - If a value is supplied, this vertex is excluded from the result.
-     * @returns A new array containing the neighbouring vertices.
-     */
-    getNeighbours(skip?: Vertex): Vertex[] {
-        return this.neighbours.filter(n => n !== skip);
-    }
-
-    /**
      * Gets the next vertex in the ring in opposide direction to the supplied vertex id.
      *
      * @param vertices         - The array of vertices for the current molecule.
