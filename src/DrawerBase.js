@@ -883,8 +883,6 @@ export default class DrawerBase {
                     }
                     targetVertex.addRingbondChild(vertex, targetRingbondIdx);
                     targetVertex.value.addNeighbouringElement(vertex.value.element);
-                    vertex.edges.push(edge.id);
-                    targetVertex.edges.push(edge.id);
 
                     openBonds.delete(ringbondId);
                 }
@@ -1299,9 +1297,10 @@ export default class DrawerBase {
             let vertex = this.graph.vertices[id];
             let onRing = false;
 
-            for (let j = 0; j < vertex.edges.length; j++) {
-                if (this.edgeRingCount(vertex.edges[j]) === 1) {
+            for (const eid of this.graph.getEdges(vertex.id)) {
+                if (this.edgeRingCount(eid) === 1) {
                     onRing = true;
+                    break;
                 }
             }
 

@@ -5,15 +5,18 @@ import Vector2     from './Vector2';
 /**
  * A class representing a vertex.
  *
- * @property  id The id of this vertex.
- * @property  value The atom associated with this vertex.
- * @property  position The position of this vertex.
- * @property  previousPosition The position of the previous vertex.
- * @property  edges The ids of edges associated with this vertex.
- * @property  positioned A boolean indicating whether or not this vertex has been positioned.
- * @property  angle The angle of this vertex.
- * @property  neighbours The vertex ids of neighbouring vertices.
- * @property  forcePositioned A boolean indicating whether or not this vertex was positioned using a force-based approach.
+ * @property id         - The id of this vertex.
+ * @property value      - The atom associated with this vertex.
+ * @property neighbours - The neighbouring vertices.
+ *
+ * @property parent   - This vertex's spanning tree parent, or null.
+ * @property children - This vertex's spanning tree children.
+ *
+ * @property angle            - The angle of this vertex.
+ * @property position         - The position of this vertex.
+ * @property previousPosition - The position of the previous vertex.
+ * @property positioned       - A boolean indicating whether or not this vertex has been positioned.
+ * @property forcePositioned  - A boolean indicating whether or not this vertex was positioned using a force-based approach.
  */
 
 export default class Vertex {
@@ -27,13 +30,11 @@ export default class Vertex {
     children: Vertex[];
 
     // Positioning Properties
-    angle:            number  | null;
+    angle:            number  | undefined;
     positioned:       boolean;
-    position:         Vector2 | undefined;
+    position:         Vector2;
     previousPosition: Vector2 | undefined;
     forcePositioned:  boolean;
-
-    edges: number[]; // TODO?
 
     /**
      * The constructor for the class Vertex.
@@ -58,13 +59,11 @@ export default class Vertex {
             this.parent = null;
         }
 
-        this.angle            = null;
+        this.angle            = undefined;
         this.positioned       = false;
         this.position         = new Vector2(0, 0);
-        this.previousPosition = undefined; //new Vector2(0, 0);
+        this.previousPosition = undefined;
         this.forcePositioned  = false;
-
-        this.edges = [];
     }
 
     get atom(): Atom {
@@ -76,7 +75,7 @@ export default class Vertex {
      * except this vertex is the first vertex of the SMILE string, then it is added as the first.
      * This is used to get the correct ordering of neighbours for parity calculations.
      * If a hydrogen is implicitly attached to the chiral center, insert as the third child.
-     * @param vertexId      - The vertex to be added as a child of this vertex.
+     * @param vertex        - The vertex to be added as a child of this vertex.
      * @param ringbondIndex - The index of the ringbond.
      */
     addRingbondChild(vertex: Vertex, ringbondIndex: number) {
@@ -135,11 +134,10 @@ export default class Vertex {
     /**
      * Returns the angle of this vertexes positional vector. If a reference vector is supplied in relations to this vector, else in relations to the coordinate system.
      *
-     * @param {Vector2} [referenceVector=null] - The reference vector.
-     * @param {Boolean} [returnAsDegrees=false] - If true, returns angle in degrees, else in radians.
-     * @returns {Number} The angle of this vertex.
+     * @param referenceVector - The reference vector, if any.
+     * @returns The angle of this vertex.
      */
-    getAngle(referenceVector = null, returnAsDegrees = false) {
+    getAngle(referenceVector?: Vector2) {
         let u = null;
 
         if (referenceVector) {
@@ -150,10 +148,6 @@ export default class Vertex {
         }
         else {
             u = this.position;
-        }
-
-        if (returnAsDegrees) {
-            return MathHelper.toDeg(u.angle());
         }
 
         return u.angle();
@@ -204,15 +198,15 @@ export default class Vertex {
             return 'left';
         }
         else {
-            return 'down'; // default to down
+            return 'down';
         }
     }
 
     /**
      * Returns an array of neighbouring vertices.
      *
-     * @param skip - If a value is supplied, the vertex with this id is excluded from the result.
-     * @returns An array containing the ids of neighbouring vertices.
+     * @param skip - If a value is supplied, this vertex is excluded from the result.
+     * @returns A new array containing the neighbouring vertices.
      */
     getNeighbours(skip?: Vertex): Vertex[] {
         return this.neighbours.filter(n => n !== skip);
@@ -221,12 +215,14 @@ export default class Vertex {
     /**
      * Gets the next vertex in the ring in opposide direction to the supplied vertex id.
      *
-     * @param {Vertex[]} vertices The array of vertices for the current molecule.
-     * @param {Number} ringId The id of the ring containing this vertex.
-     * @param {Number} previousVertexId The id of the previous vertex. The next vertex will be opposite from the vertex with this id as seen from this vertex.
-     * @returns {Number} The id of the next vertex in the ring.
+     * @param vertices         - The array of vertices for the current molecule.
+     * @param ringId           - The id of the ring containing this vertex.
+     * @param previousVertexId - The id of the previous vertex. The next vertex will be opposite from the vertex with this id as seen from this vertex.
+     * @returns The id of the next vertex in the ring.
      */
     getNextInRing(vertices: Vertex[], ringId: number, previousVertexId: number): number | null {
+        // TODO: This should probably move to Ring instead...
+        // Maybe when we convert Ring to TypeScript?
         for (const neighbour of this.neighbours) {
             if (neighbour.id !== previousVertexId && neighbour.value.rings.includes(ringId)) {
                 return neighbour.id;

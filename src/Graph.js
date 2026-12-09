@@ -155,9 +155,6 @@ export default class Graph {
         source.value.bondCount += edge.weight;
         target.value.bondCount += edge.weight;
 
-        source.edges.push(edge.id);
-        target.edges.push(edge.id);
-
         return edge;
     }
 
