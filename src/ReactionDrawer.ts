@@ -5,46 +5,10 @@ import SvgDrawer           from './SvgDrawer';
 import SvgWrapper          from './SvgWrapper';
 import ThemeManager        from './ThemeManager';
 
-// TODO: These should eventually live in their own file!
-// Also, AllMoleculeOptions is currently just a stub.
-type AllMoleculeOptions = {
-    scale:         number
-    fontSizeLarge: number
-    bondLength:    number
-    themes:        object
-};
-
-type AllReactionOptions = {
-    scale:      number
-    fontSize:   number
-    fontFamily: string
-    spacing:    number
-
-    plus: {
-        size:      number
-        thickness: number
-    }
-
-    arrow: {
-        length:    number
-        headSize:  number
-        thickness: number
-        margin:    number
-    }
-
-    weights: {
-        normalize: boolean
-    }
-};
-
-// TypeScript magic from Stack Overflow:
-// https://stackoverflow.com/a/40076355
-type DeepPartial<T> = {
-    [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P];
-};
-
-type MoleculeOptions = DeepPartial<AllMoleculeOptions>;
-type ReactionOptions = DeepPartial<AllReactionOptions>;
+import {AllMoleculeOptions} from './Types';
+import {AllReactionOptions} from './Types';
+import {MoleculeOptions}    from './Types';
+import {ReactionOptions}    from './Types';
 
 type ReactionWeights = {
     reactants?: number[][]
