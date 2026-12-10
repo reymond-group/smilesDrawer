@@ -61,8 +61,7 @@ declare global {
 
 export default class ReactionDrawer {
     drawer:         SvgDrawer;
-    molOpts:        MoleculeOptions;
-    opts:           ReactionOptions;
+    opts:           AllReactionOptions;
     defaultOptions: AllReactionOptions;
     themeManager:   ThemeManager;
 
@@ -73,13 +72,16 @@ export default class ReactionDrawer {
      * @param moleculeOptions - An object containing molecule-specific options.
      */
     constructor(reactionOptions: ReactionOptions, moleculeOptions: MoleculeOptions) {
-        this.drawer  = new SvgDrawer(moleculeOptions);
-        // TODO: Remove the conversion when SVGDrawer becomes TypeScript:
-        this.molOpts = this.drawer.opts as MoleculeOptions;
+        this.drawer       = new SvgDrawer(moleculeOptions);
+        this.themeManager = new ThemeManager(this.drawer.opts.themes, 'light');
+
+        // Get these from the drawer to ensure they contain all values.
+        // TODO: Remove the conversion when SVGDrawer becomes TypeScript.
+        const molOpts = this.drawer.opts as MoleculeOptions;
 
         this.defaultOptions = {
-            scale:      this.molOpts.scale > 0.0 ? this.molOpts.scale : 1.0,
-            fontSize:   this.molOpts.fontSizeLarge * 0.8,
+            scale:      molOpts.scale > 0.0 ? molOpts.scale : 1.0,
+            fontSize:   molOpts.fontSizeLarge * 0.8,
             fontFamily: 'Arial, Helvetica, sans-serif',
             spacing:    10,
 
@@ -89,7 +91,7 @@ export default class ReactionDrawer {
             },
 
             arrow: {
-                length:    this.molOpts.bondLength * 4.0,
+                length:    molOpts.bondLength * 4.0,
                 headSize:  6.0,
                 thickness: 1.0,
                 margin:    3,
@@ -100,7 +102,7 @@ export default class ReactionDrawer {
             },
         };
 
-        this.opts = Options.extend(true, this.defaultOptions, reactionOptions) as ReactionOptions;
+        this.opts = Options.extend(true, this.defaultOptions, reactionOptions) as AllReactionOptions;
     }
 
     /**
@@ -125,7 +127,7 @@ export default class ReactionDrawer {
         textBelow: string                 = '',
         infoOnly:  boolean                = false
     ): SVGSVGElement {
-        this.themeManager = new ThemeManager(this.molOpts.themes, themeName);
+        this.themeManager.setTheme(themeName);
 
         // Normalize the weights over the reaction molecules
         if (weights && this.opts.weights.normalize) {
