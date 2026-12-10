@@ -77,20 +77,16 @@ export default class SSSR {
             const adjList = matrixToAdjList(ccAdjacencyMatrix);
 
             // Run the appropriate cycle finder
-            const cyclePaths = forLayout
+            const cycles = forLayout
                 ? relevantCycles(adjList)
                 : minimumCycleBasis(adjList);
 
             // Convert closed paths to vertex ID arrays, mapping local
             // component indices back to global vertex IDs (DrawerBase needs it)
-            for (const path of cyclePaths) {
-                // path is closed: [v0, v1, ..., vn, v0]. Extract unique vertices.
-                // path is closed because Vismara needs it
-                let ring = [];
-                for (let k = 0; k < path.length - 1; k++) {
-                    ring.push(connectedComponent[path[k]]);
-                }
-                rings.push(ring);
+            for (const cycle of cycles) {
+                // Path is closed (v0, v1, ..., vn, v0) because Vismara needs it
+                cycle.pop(); // Remove the duplicate vertex
+                rings.push(cycle.map(vid => component[vid]));
             }
         }
 
