@@ -6,8 +6,8 @@ import SvgWrapper          from './SvgWrapper';
 import ThemeManager        from './ThemeManager';
 
 // TODO: These should eventually live in their own file!
-// Also, MoleculeOptions is currently just a stub.
-type MoleculeOptions = {
+// Also, AllMoleculeOptions is currently just a stub.
+type AllMoleculeOptions = {
     scale:         number
     fontSizeLarge: number
     bondLength:    number
@@ -43,6 +43,7 @@ type DeepPartial<T> = {
     [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P];
 };
 
+type MoleculeOptions = DeepPartial<AllMoleculeOptions>;
 type ReactionOptions = DeepPartial<AllReactionOptions>;
 
 type ReactionWeights = {
@@ -75,9 +76,10 @@ export default class ReactionDrawer {
         this.drawer       = new SvgDrawer(moleculeOptions);
         this.themeManager = new ThemeManager(this.drawer.opts.themes, 'light');
 
-        // Get these from the drawer to ensure they contain all values.
+        // Molecule options are merged with defaults in the drawer constructor,
+        // so get them from the drawer to ensure they contain all values.
         // TODO: Remove the conversion when SVGDrawer becomes TypeScript.
-        const molOpts = this.drawer.opts as MoleculeOptions;
+        const molOpts = this.drawer.opts as AllMoleculeOptions;
 
         this.defaultOptions = {
             scale:      molOpts.scale > 0.0 ? molOpts.scale : 1.0,
@@ -222,7 +224,7 @@ export default class ReactionDrawer {
         }
 
         if (!(svg instanceof SVGSVGElement)) {
-            throw Error('Second argument was not an SVG element of the ID of an SVG element.');
+            throw Error('Second argument was not an SVG element or the ID of an SVG element.');
         }
 
         // TODO: There should be an option to disable this.
