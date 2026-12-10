@@ -197,7 +197,7 @@ export default class SmilesDrawer {
                 callback(target);
             }
         }
-        else if (target instanceof SVGElement) {
+        else if (target instanceof SVGSVGElement) {
             this.drawer.draw(parseTree, target, theme, weights);
             if (callback) {
                 callback(target);
@@ -268,7 +268,7 @@ export default class SmilesDrawer {
                 callback(target);
             }
         }
-        else if (target instanceof SVGElement) {
+        else if (target instanceof SVGSVGElement) {
             this.reactionDrawer.draw(reaction, target, theme, weights, settings.textAboveArrow, settings.textBelowArrow);
             if (callback) {
                 callback(target);
