@@ -195,14 +195,11 @@ export default class SvgDrawer {
     drawEdges(debug: boolean): void {
         const preprocessor = this.preprocessor;
         const graph = preprocessor.graph;
-        const rings = preprocessor.rings;
-        const drawn = Array(preprocessor.graph.edges.length);
+        const drawn = Array(graph.edges.length);
         drawn.fill(false);
 
         graph.traverseBF(0, (vertex) => {
-            const edges = graph.getEdges(vertex.id);
-            for (let i = 0; i < edges.length; i++) {
-                const edgeId = edges[i];
+            for (const edgeId of graph.getEdges(vertex.id)) {
                 if (!drawn[edgeId]) {
                     drawn[edgeId] = true;
                     this.drawEdge(edgeId, debug);
@@ -218,7 +215,7 @@ export default class SvgDrawer {
         // skip the circle here and let drawEdge fall back to dashed bonds
         // long term fix is to kekulise aromatic input for bridged systems in
         // the parser so the fallback is no longer needed
-        for (const ring of rings) {
+        for (const ring of preprocessor.rings) {
             if (!preprocessor.isRingAromatic(ring)) continue;
 
             if (ring.isPartOfBridged && !preprocessor.isRingRegularPolygon(ring)) {
@@ -289,7 +286,7 @@ export default class SvgDrawer {
                 // Always draw double bonds inside a ring
                 // if the bond is shared by two rings, it is drawn in the larger
                 // problem: smaller ring is aromatic, bond is still drawn in larger -> fix this
-                const lcr = preprocessor.getLargestOrAromaticCommonRing(vertexA, vertexB);
+                const lcr    = preprocessor.getLargestOrAromaticCommonRing(vertexA, vertexB);
                 const center = lcr.center;
 
                 normals[0].multiply(opts.bondSpacing);
@@ -520,8 +517,7 @@ export default class SvgDrawer {
 
         let min = 0;
         let max = 0;
-        for (let i = 0; i < weights.length; ++i) {
-            const weight = weights[i];
+        for (const weight of weights) {
             if (!weight) continue;
 
             if (weight < min) min = weight;
