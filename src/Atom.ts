@@ -153,7 +153,7 @@ export default class Atom {
      *
      * @returns The number of attached pseudo elements.
      */
-    countAttachedPseudoElements(): number {
+    getAttachedPseudoElementsCount(): number {
         // TODO: This is only used once in a (commented!) function in DrawerBase
         // and twice in a test file. Candidate for removal?
         return Object.keys(this.attachedPseudoElements).length;
@@ -199,22 +199,14 @@ export default class Atom {
      * Backs up the current rings.
      */
     backupRings(): void {
-        this.originalRings = Array(this.rings.length);
-
-        for (let i = 0; i < this.rings.length; i++) {
-            this.originalRings[i] = this.rings[i];
-        }
+        this.originalRings = this.rings.slice();
     }
 
     /**
      * Restores the most recent backed up rings.
      */
     restoreRings(): void {
-        this.rings = Array(this.originalRings.length);
-
-        for (let i = 0; i < this.originalRings.length; i++) {
-            this.rings[i] = this.originalRings[i];
-        }
+        this.rings = this.originalRings.slice();
     }
 
     /**

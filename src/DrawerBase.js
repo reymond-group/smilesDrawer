@@ -3730,7 +3730,7 @@ export default class DrawerBase {
       for (let j = 0; j < neighbours.length; j++) {
         let neighbour = neighbours[j].value;
 
-        if (neighbour.countAttachedPseudoElements() !== 2) {
+        if (neighbour.getAttachedPseudoElementsCount() !== 2) {
           continue;
         }
 

@@ -65,7 +65,7 @@ describe('Atom', () => {
             const atom = new Atom('C');
             atom.attachPseudoElement('O', 'C', 0, 0);
             expect(atom.hasAttachedPseudoElements).toBe(true);
-            expect(atom.countAttachedPseudoElements()).toBe(1);
+            expect(atom.getAttachedPseudoElementsCount()).toBe(1);
         });
 
         it('should increment count for duplicate pseudo elements', () => {
@@ -80,7 +80,7 @@ describe('Atom', () => {
         it('should handle null hydrogenCount and charge', () => {
             const atom = new Atom('C');
             atom.attachPseudoElement('Br', 'C', null, null);
-            expect(atom.countAttachedPseudoElements()).toBe(1);
+            expect(atom.getAttachedPseudoElementsCount()).toBe(1);
         });
     });
 
