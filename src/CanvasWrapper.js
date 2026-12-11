@@ -218,7 +218,7 @@ export default class CanvasWrapper {
         ctx.save();
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(x + offsetX, y + offsetY, radius, 0, MathHelper.twoPI, true);
+        ctx.arc(x + offsetX, y + offsetY, radius, 0, 2 * Math.PI, true);
         ctx.closePath();
 
         if (debug) {
@@ -438,7 +438,7 @@ export default class CanvasWrapper {
 
         ctx.save();
         ctx.beginPath();
-        ctx.arc(x + this.offsetX, y + this.offsetY, this.opts.bondLength / 4.5, 0, MathHelper.twoPI, false);
+        ctx.arc(x + this.offsetX, y + this.offsetY, this.opts.bondLength / 4.5, 0, 2 * Math.PI, false);
         ctx.fillStyle = this.themeManager.getColor(elementName);
         ctx.fill();
         ctx.restore();
@@ -459,13 +459,13 @@ export default class CanvasWrapper {
         ctx.save();
         ctx.globalCompositeOperation = 'destination-out';
         ctx.beginPath();
-        ctx.arc(x + offsetX, y + offsetY, 1.5, 0, MathHelper.twoPI, true);
+        ctx.arc(x + offsetX, y + offsetY, 1.5, 0, 2 * Math.PI, true);
         ctx.closePath();
         ctx.fill();
         ctx.globalCompositeOperation = 'source-over';
 
         ctx.beginPath();
-        ctx.arc(x + this.offsetX, y + this.offsetY, 0.75, 0, MathHelper.twoPI, false);
+        ctx.arc(x + this.offsetX, y + this.offsetY, 0.75, 0, 2 * Math.PI, false);
         ctx.fillStyle = this.themeManager.getColor(elementName);
         ctx.fill();
         ctx.restore();
@@ -534,7 +534,7 @@ export default class CanvasWrapper {
 
         ctx.globalCompositeOperation = 'destination-out';
         ctx.beginPath();
-        ctx.arc(x + offsetX, y + offsetY, r, 0, MathHelper.twoPI, true);
+        ctx.arc(x + offsetX, y + offsetY, r, 0, 2 * Math.PI, true);
         ctx.closePath();
         ctx.fill();
         ctx.globalCompositeOperation = 'source-over';

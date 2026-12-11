@@ -193,10 +193,9 @@ export default class Vertex {
      * Returns the angle of this vertexes positional vector. If a reference vector is supplied in relations to this vector, else in relations to the coordinate system.
      *
      * @param {Vector2} [referenceVector=null] - The reference vector.
-     * @param {Boolean} [returnAsDegrees=false] - If true, returns angle in degrees, else in radians.
-     * @returns {Number} The angle of this vertex.
+     * @returns {Number} The angle of this vertex, in radians.
      */
-    getAngle(referenceVector = null, returnAsDegrees = false) {
+    getAngle(referenceVector = null) {
         let u = null;
 
         if (!referenceVector) {
@@ -204,10 +203,6 @@ export default class Vertex {
         }
         else {
             u = Vector2.subtract(this.position, referenceVector);
-        }
-
-        if (returnAsDegrees) {
-            return MathHelper.toDeg(u.angle());
         }
 
         return u.angle();
