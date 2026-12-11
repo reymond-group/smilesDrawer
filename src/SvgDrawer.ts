@@ -240,8 +240,6 @@ export default class SvgDrawer {
         const edge     = preprocessor.graph.edges[edgeId];
         const vertexA  = preprocessor.graph.vertices[edge.sourceId];
         const vertexB  = preprocessor.graph.vertices[edge.targetId];
-        const elementA = vertexA.value.element;
-        const elementB = vertexB.value.element;
 
         if ((!vertexA.value.isDrawn || !vertexB.value.isDrawn) && preprocessor.opts.atomVisualization === 'default') {
             return;
@@ -296,17 +294,17 @@ export default class SvgDrawer {
                 let line = null;
 
                 if (center.sameSideAs(vertexA.position, vertexB.position, Vector2.add(a, normals[0]))) {
-                    line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
+                    line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]));
                 }
                 else {
-                    line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
+                    line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]));
                 }
 
                 line.shorten(opts.bondLength - opts.shortBondLength * opts.bondLength);
 
                 // Set dashed to true if the edge is part of an aromatic ring:
                 svgWrapper.drawLine(line, edge.isPartOfAromaticRing, color);
-                svgWrapper.drawLine(new Line(a, b, elementA, elementB), false, color);
+                svgWrapper.drawLine(new Line(a, b), false, color);
             }
             else if (edge.center
                 || (vertexA.isTerminal() && vertexB.isTerminal())
@@ -316,8 +314,8 @@ export default class SvgDrawer {
                 normals[0].multiply(opts.halfBondSpacing);
                 normals[1].multiply(opts.halfBondSpacing);
 
-                const lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
-                const lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
+                const lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]));
+                const lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]));
 
                 svgWrapper.drawLine(lineA, false, color);
                 svgWrapper.drawLine(lineB, false, color);
@@ -326,50 +324,51 @@ export default class SvgDrawer {
                 normals[0].multiply(opts.bondSpacing);
                 normals[1].multiply(opts.bondSpacing);
 
-                const line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
+                const line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]));
 
                 line.shorten(opts.bondLength - opts.shortBondLength * opts.bondLength);
 
                 svgWrapper.drawLine(line, false, color);
-                svgWrapper.drawLine(new Line(a, b, elementA, elementB), false, color);
+                svgWrapper.drawLine(new Line(a, b), false, color);
             }
             else if ((s.sideCount[0] < s.sideCount[1]) || (s.totalSideCount[0] <= s.totalSideCount[1])) {
                 normals[0].multiply(opts.bondSpacing);
                 normals[1].multiply(opts.bondSpacing);
 
-                const line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
+                const line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]));
 
                 line.shorten(opts.bondLength - opts.shortBondLength * opts.bondLength);
                 svgWrapper.drawLine(line, false, color);
-                svgWrapper.drawLine(new Line(a, b, elementA, elementB), false, color);
+                svgWrapper.drawLine(new Line(a, b), false, color);
             }
         }
         else if (edge.bondType === '#') {
             normals[0].multiply(opts.bondSpacing / 1.5);
             normals[1].multiply(opts.bondSpacing / 1.5);
 
-            const lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
-            const lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
+            const lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]));
+            const lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]));
 
             svgWrapper.drawLine(lineA, false, color);
             svgWrapper.drawLine(lineB, false, color);
-            svgWrapper.drawLine(new Line(a, b, elementA, elementB), false, color);
+            svgWrapper.drawLine(new Line(a, b), false, color);
         }
         else if (edge.bondType === '.') {
             // TODO: Something... maybe... version 2?
         }
         else {
-            const isChiralCenterA = vertexA.value.isStereoCenter;
-            const isChiralCenterB = vertexB.value.isStereoCenter;
+            // NOTE: This may cause problems in the (rare) case where
+            // we have to draw a wedge between two chiral centers.
+            const line = vertexA.value.isStereoCenter ? new Line(a, b) : new Line(b, a);
 
             if (edge.wedge === 'up') {
-                svgWrapper.drawWedge(new Line(a, b, elementA, elementB, isChiralCenterA, isChiralCenterB), color);
+                svgWrapper.drawWedge(line, color);
             }
             else if (edge.wedge === 'down') {
-                svgWrapper.drawDashedWedge(new Line(a, b, elementA, elementB, isChiralCenterA, isChiralCenterB), color);
+                svgWrapper.drawDashedWedge(line, color);
             }
             else {
-                svgWrapper.drawLine(new Line(a, b, elementA, elementB, isChiralCenterA, isChiralCenterB), false, color);
+                svgWrapper.drawLine(line, false, color);
             }
         }
 
