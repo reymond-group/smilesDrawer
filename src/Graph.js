@@ -58,7 +58,6 @@ export default class Graph {
         atom.branchBond = node.branchBond;
         atom.ringbonds = node.ringbonds;
         atom.bracket = node.atom.element ? node.atom : null;
-        atom.class = node.atom.class;
 
         let vertex = new Vertex(atom);
         let parentVertex = this.vertices[parentVertexId];
@@ -72,9 +71,7 @@ export default class Graph {
         // Add the id of this node to the parent as child
         if (parentVertexId !== null) {
             vertex.setParentVertexId(parentVertexId);
-            vertex.value.addNeighbouringElement(parentVertex.value.element);
             parentVertex.addChild(vertex.id);
-            parentVertex.value.addNeighbouringElement(atom.element);
 
             // In addition create a spanningTreeChildren property, which later will
             // not contain the children added through ringbonds

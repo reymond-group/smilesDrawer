@@ -565,15 +565,10 @@ export default class DrawerBase {
             counts.delete('H');
         }
 
-        // TODO: Can we not get keys from counts instead?
-        let elements = Object.keys(Atom.atomicNumbers).sort();
-
-        elements.map((e) => {
-            if (counts.has(e)) {
-                let count = counts.get(e);
-                molecularFormula += e + (count > 1 ? count : '');
-            }
-        });
+        for (const element of [...counts.keys()].sort()) {
+            const count = counts.get(element);
+            molecularFormula += element + (count > 1 ? count : '');
+        }
 
         return molecularFormula;
     }
@@ -586,9 +581,9 @@ export default class DrawerBase {
      * @returns {(String|null)} Returns the ringbond type or null, if the two supplied vertices are not connected by a ringbond.
      */
     getRingbondType(vertexA, vertexB) {
-    // Checks whether the two vertices are the ones connecting the ring
-    // and what the bond type should be.
-        if (vertexA.value.getRingbondCount() < 1 || vertexB.value.getRingbondCount() < 1) {
+        // Checks whether the two vertices are the ones connecting the ring
+        // and what the bond type should be.
+        if (vertexA.value.ringbonds.length < 1 || vertexB.value.ringbonds.length < 1) {
             return null;
         }
 
@@ -598,7 +593,7 @@ export default class DrawerBase {
                 if (vertexA.value.ringbonds[i].id === vertexB.value.ringbonds[j].id) {
                     // If the bonds are equal, it doesn't matter which bond is returned.
                     // if they are not equal, return the one that is not the default ('-')
-                    if (vertexA.value.ringbonds[i].bondType === '-') {
+                    if (vertexA.value.ringbonds[i].bond === '-') {
                         return vertexB.value.ringbonds[j].bond;
                     }
                     else {
@@ -871,7 +866,6 @@ export default class DrawerBase {
                     let targetVertex = this.graph.vertices[targetVertexId];
 
                     vertex.addRingbondChild(targetVertexId, j);
-                    vertex.value.addNeighbouringElement(targetVertex.value.element);
 
                     // Find the ringbond index on the TARGET vertex (not the source)
                     let targetRingbondIdx = 0;
@@ -882,7 +876,6 @@ export default class DrawerBase {
                         }
                     }
                     targetVertex.addRingbondChild(sourceVertexId, targetRingbondIdx);
-                    targetVertex.value.addNeighbouringElement(vertex.value.element);
                     vertex.edges.push(edge.id);
                     targetVertex.edges.push(edge.id);
 
@@ -2348,7 +2341,6 @@ export default class DrawerBase {
                     continue;
                 }
 
-                v.value.isConnectedToRing = true;
                 this.createNextBond(v, ringMember, 0.0);
             }
         }
@@ -3738,7 +3730,7 @@ export default class DrawerBase {
       for (let j = 0; j < neighbours.length; j++) {
         let neighbour = neighbours[j].value;
 
-        if (!neighbour.hasAttachedPseudoElements || neighbour.getAttachedPseudoElementsCount() !== 2) {
+        if (neighbour.getAttachedPseudoElementsCount() !== 2) {
           continue;
         }
 
