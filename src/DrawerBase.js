@@ -32,7 +32,7 @@ export default class DrawerBase {
      *
      * @param {Object} options An object containing custom values for different options. It is merged with the default options.
      */
-    constructor(options) {
+    constructor(options = {}) {
         this.graph = null;
         this.doubleBondConfigCount = 0;
         this.doubleBondConfig = null;
@@ -286,7 +286,7 @@ export default class DrawerBase {
             },
         };
 
-        this.opts = Options.extend(true, this.defaultOptions, options);
+        this.opts = Options.extend(this.defaultOptions, options);
 
         const allowedShowCarbons = ['none', 'default', 'terminal', 'acyclic', 'all'];
         if (allowedShowCarbons.indexOf(this.opts.showCarbons) === -1) {

@@ -36,7 +36,7 @@ export default class ReactionDrawer {
      * @param reactionOptions - An object containing reaction-specific options.
      * @param moleculeOptions - An object containing molecule-specific options.
      */
-    constructor(reactionOptions: ReactionOptions, moleculeOptions: MoleculeOptions) {
+    constructor(reactionOptions: ReactionOptions = {}, moleculeOptions: MoleculeOptions = {}) {
         this.drawer       = new SvgDrawer(moleculeOptions);
         this.themeManager = new ThemeManager(this.drawer.opts.themes, 'light');
 
@@ -68,7 +68,7 @@ export default class ReactionDrawer {
             },
         };
 
-        this.opts = Options.extend(true, this.defaultOptions, reactionOptions) as AllReactionOptions;
+        this.opts = Options.extend(this.defaultOptions, reactionOptions);
     }
 
     /**

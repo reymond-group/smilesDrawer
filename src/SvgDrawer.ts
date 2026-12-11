@@ -23,7 +23,7 @@ export default class SvgDrawer {
     svgWrapper:   SvgWrapper;
     themeManager: ThemeManager;
 
-    constructor(options: MoleculeOptions, clear: boolean = true) {
+    constructor(options: MoleculeOptions = {}, clear: boolean = true) {
         this.preprocessor = new DrawerBase(options);
         this.opts = this.preprocessor.opts as AllMoleculeOptions;
         this.clear = clear;

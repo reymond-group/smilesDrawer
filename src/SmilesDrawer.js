@@ -131,7 +131,7 @@ export default class SmilesDrawer {
             textBelowArrow: '',
         };
 
-        settings = Options.extend(true, defaultSettings, settings);
+        settings = Options.extend(defaultSettings, settings);
 
         if (smiles.includes('>')) {
             try {
