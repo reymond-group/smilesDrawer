@@ -45,7 +45,11 @@ export default class Options {
         const extended = this.clone(defaults);
 
         for (const partial of partials) {
-            this.merge(extended, partial);
+            // It used to be safe to pass undefined to this function,
+            // so let's keep it that way to avoid user-side crashes.
+            if (partial != undefined) {
+                this.merge(extended, partial);
+            }
         }
 
         return extended;
