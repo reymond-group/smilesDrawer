@@ -4,17 +4,9 @@ import {createJSDOM}                     from '../helpers';
 import Parser     from '../../src/Parser.js';
 import SvgDrawer  from '../../src/SvgDrawer.js';
 import SvgWrapper from '../../src/SvgWrapper.js';
+import TextHelper from '../../src/TextHelper.ts';
 
 describe('SvgWrapper', () => {
-    it('falls back to estimated text size when canvas is unavailable', () => {
-        const dom = createJSDOM();
-
-        const dims = SvgWrapper.measureText('CH3', 11, 'Helvetica');
-
-        expect(dims.width).toBeGreaterThan(0);
-        expect(dims.height).toBeGreaterThan(0);
-    });
-
     it('renders SVG without canvas text metrics support', () => {
         const dom = createJSDOM();
 
@@ -44,13 +36,13 @@ describe('SvgWrapper', () => {
         expect(parts.length).toBeGreaterThan(0);
 
         const vertex = drawer.preprocessor.graph.vertices[0];
-        const firstElementWidth = SvgWrapper.measureText(
+        const firstElementWidth = TextHelper.measure(
             vertex.value.element,
             drawer.opts.fontSizeLarge,
             drawer.opts.fontFamily
         ).width;
         const textWidth = parts.reduce((sum, part) =>
-            sum + SvgWrapper.measureText(
+            sum + TextHelper.measure(
                 part.textContent,
                 drawer.opts.fontSizeLarge,
                 drawer.opts.fontFamily
