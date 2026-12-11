@@ -366,32 +366,20 @@ export default class SvgWrapper {
     }
 
     /**
+     * Draw a solid wedge.
+     *
+     * The chiral center should be the "from" point of the line.
+     *
      * @param {Line}   line  - The line object to create the wedge from.
      * @param {string} color - A CSS color or url(#gradient-id) (defaults to black).
      */
     drawWedge(line, color = '#000') {
-        let l = line.getLeftVector().clone(),
-            r = line.getRightVector().clone();
+        const normals = Vector2.units(line.from, line.to);
 
-        let normals = Vector2.normals(l, r);
-
-        normals[0].normalize();
-        normals[1].normalize();
-
-        let isRightChiralCenter = line.getRightChiral();
-
-        let start = l,
-            end = r;
-
-        if (isRightChiralCenter) {
-            start = r;
-            end = l;
-        }
-
-        let t = Vector2.add(start, Vector2.multiplyScalar(normals[0], this.halfBondThickness)),
-            u = Vector2.add(end, Vector2.multiplyScalar(normals[0], 3.0 + this.opts.fontSizeLarge / 4.0)),
-            v = Vector2.add(end, Vector2.multiplyScalar(normals[1], 3.0 + this.opts.fontSizeLarge / 4.0)),
-            w = Vector2.add(start, Vector2.multiplyScalar(normals[1], this.halfBondThickness));
+        const t = Vector2.add(line.from, Vector2.multiply(normals[0], this.halfBondThickness));
+        const u = Vector2.add(line.to,   Vector2.multiply(normals[0], 3.0 + this.opts.fontSizeLarge / 4.0));
+        const v = Vector2.add(line.to,   Vector2.multiply(normals[1], 3.0 + this.opts.fontSizeLarge / 4.0));
+        const w = Vector2.add(line.from, Vector2.multiply(normals[1], this.halfBondThickness));
 
         const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
         polygon.setAttributeNS(null, 'points', `${t.x},${t.y} ${u.x},${u.y} ${v.x},${v.y} ${w.x},${w.y}`);
@@ -416,50 +404,29 @@ export default class SvgWrapper {
     }
 
     /**
-     * Draw a dashed wedge on the canvas.
+     * Draw a dashed wedge.
+     *
+     * The chiral center should be the "from" point of the line.
      *
      * @param {Line}   line  - A line.
      * @param {string} color - A CSS color or url(#gradient-id) (defaults to black).
      */
     drawDashedWedge(line, color = '#000') {
-        if (isNaN(line.from.x) || isNaN(line.from.y) || isNaN(line.to.x) || isNaN(line.to.y)) {
-            console.error('Invalid line passed to SvgWrapper.drawDashedWedge()!', line);
-            return;
-        }
+        const normals = Vector2.units(line.from, line.to);
 
-        let l = line.getLeftVector().clone(),
-            r = line.getRightVector().clone(),
-            normals = Vector2.normals(l, r);
-
-        normals[0].normalize();
-        normals[1].normalize();
-
-        let isRightChiralCenter = line.getRightChiral(),
-            start,
-            end;
-
-        if (isRightChiralCenter) {
-            start = r;
-            end = l;
-        }
-        else {
-            start = l;
-            end = r;
-        }
-
-        let dir = Vector2.subtract(end, start).normalize(),
+        let dir = Vector2.subtract(line.to, line.from).normalize(),
             length = line.getLength(),
             step = 1.25 / (length / (this.opts.bondLength / 10.0));
 
         for (let t = 0.0; t < 1.0; t += step) {
-            let to = Vector2.multiplyScalar(dir, t * length),
-                startDash = Vector2.add(start, to),
+            let to = Vector2.multiply(dir, t * length),
+                startDash = Vector2.add(line.from, to),
                 width = this.opts.fontSizeLarge / 2.0 * t,
-                dashOffset = Vector2.multiplyScalar(normals[0], width);
+                dashOffset = Vector2.multiply(normals[0], width);
 
             startDash.subtract(dashOffset);
             let endDash = startDash.clone();
-            endDash.add(Vector2.multiplyScalar(dashOffset, 2.0));
+            endDash.add(Vector2.multiply(dashOffset, 2.0));
 
             this.drawLine(new Line(startDash, endDash), false, color);
         }
@@ -534,14 +501,11 @@ export default class SvgWrapper {
      * This is API-changing, so save it for v3.0...
      */
     drawLine(line, dashed = false, color = '#000', linecap = 'round') {
-        const l = line.getLeftVector();
-        const r = line.getRightVector();
-
         const lineElem = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        lineElem.setAttributeNS(null, 'x1', l.x);
-        lineElem.setAttributeNS(null, 'y1', l.y);
-        lineElem.setAttributeNS(null, 'x2', r.x);
-        lineElem.setAttributeNS(null, 'y2', r.y);
+        lineElem.setAttributeNS(null, 'x1', line.from.x);
+        lineElem.setAttributeNS(null, 'y1', line.from.y);
+        lineElem.setAttributeNS(null, 'x2', line.to.x);
+        lineElem.setAttributeNS(null, 'y2', line.to.y);
 
         lineElem.setAttributeNS(null, 'stroke',         color);
         lineElem.setAttributeNS(null, 'stroke-width',   this.opts.bondThickness);

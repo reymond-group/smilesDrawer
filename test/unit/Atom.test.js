@@ -182,29 +182,12 @@ describe('Atom', () => {
         });
     });
 
-    describe('neighbouringElements', () => {
-        it('should track neighbours', () => {
-            const atom = new Atom('C');
-            atom.addNeighbouringElement('O');
-            atom.addNeighbouringElement('N');
-            expect(atom.neighbouringElements).toEqual(['O', 'N']);
-        });
-
-        it('neighbouringElementsEqual should compare sorted', () => {
-            const atom = new Atom('C');
-            atom.addNeighbouringElement('O');
-            atom.addNeighbouringElement('N');
-            expect(atom.neighbouringElementsEqual(['N', 'O'])).toBe(true);
-            expect(atom.neighbouringElementsEqual(['O'])).toBe(false);
-        });
-    });
-
     describe('atomicNumbers', () => {
         it('should return correct atomic numbers', () => {
-            expect(Atom.atomicNumbers['C']).toBe(6);
-            expect(Atom.atomicNumbers['N']).toBe(7);
-            expect(Atom.atomicNumbers['O']).toBe(8);
-            expect(Atom.atomicNumbers['Fe']).toBe(26);
+            expect(Atom.ATOMIC_NUMBERS['C']).toBe(6);
+            expect(Atom.ATOMIC_NUMBERS['N']).toBe(7);
+            expect(Atom.ATOMIC_NUMBERS['O']).toBe(8);
+            expect(Atom.ATOMIC_NUMBERS['Fe']).toBe(26);
         });
     });
 

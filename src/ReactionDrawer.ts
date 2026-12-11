@@ -1,24 +1,54 @@
 import formulaToCommonName from './FormulaToCommonName';
-import Options             from './Options.js';
+import Options             from './Options';
+import Reaction            from './Reaction';
 import SvgDrawer           from './SvgDrawer';
 import SvgWrapper          from './SvgWrapper';
 import TextHelper          from './TextHelper';
 import ThemeManager        from './ThemeManager';
 
+import {AllMoleculeOptions} from './Types';
+import {AllReactionOptions} from './Types';
+import {MoleculeOptions}    from './Types';
+import {ReactionOptions}    from './Types';
+
+type ReactionWeights = {
+    reactants?: number[][]
+    reagents?:  number[][]
+    products?:  number[][]
+};
+
+// The TypeScript definition of setAttributeNS() forces value to be a string.
+// But no implementation that I've encountered does this, so let's relax a bit...
+declare global {
+    interface SVGElement {
+        setAttributeNS: (namespaceURI: string | null, qualifiedName: string, value: unknown) => void
+    }
+}
+
 export default class ReactionDrawer {
+    drawer:         SvgDrawer;
+    opts:           AllReactionOptions;
+    defaultOptions: AllReactionOptions;
+    themeManager:   ThemeManager;
+
     /**
      * The constructor for the class ReactionDrawer.
      *
-     * @param {Object} reactionOptions An object containing reaction drawing specific options.
-     * @param {Object} moleculeOptions An object containing molecule drawing specific options.
+     * @param reactionOptions - An object containing reaction-specific options.
+     * @param moleculeOptions - An object containing molecule-specific options.
      */
-    constructor(reactionOptions, moleculeOptions) {
-        this.drawer  = new SvgDrawer(moleculeOptions);
-        this.molOpts = this.drawer.opts;
+    constructor(reactionOptions: ReactionOptions = {}, moleculeOptions: MoleculeOptions = {}) {
+        this.drawer       = new SvgDrawer(moleculeOptions);
+        this.themeManager = new ThemeManager(this.drawer.opts.themes, 'light');
+
+        // Molecule options are merged with defaults in the drawer constructor,
+        // so get them from the drawer to ensure they contain all values.
+        // TODO: Remove the conversion when SVGDrawer becomes TypeScript.
+        const molOpts = this.drawer.opts as AllMoleculeOptions;
 
         this.defaultOptions = {
-            scale:      this.molOpts.scale > 0.0 ? this.molOpts.scale : 1.0,
-            fontSize:   this.molOpts.fontSizeLarge * 0.8,
+            scale:      molOpts.scale > 0.0 ? molOpts.scale : 1.0,
+            fontSize:   molOpts.fontSizeLarge * 0.8,
             fontFamily: 'Arial, Helvetica, sans-serif',
             spacing:    10,
 
@@ -28,7 +58,7 @@ export default class ReactionDrawer {
             },
 
             arrow: {
-                length:    this.molOpts.bondLength * 4.0,
+                length:    molOpts.bondLength * 4.0,
                 headSize:  6.0,
                 thickness: 1.0,
                 margin:    3,
@@ -39,30 +69,37 @@ export default class ReactionDrawer {
             },
         };
 
-        this.opts = Options.extend(true, this.defaultOptions, reactionOptions);
+        this.opts = Options.extend(this.defaultOptions, reactionOptions);
     }
 
     /**
-   * Draws the parsed reaction smiles data to a canvas element.
-   *
-   * @param {Object} reaction The reaction object returned by the reaction smiles parser.
-   * @param {(String|SVGElement)} target The id of the HTML canvas element the structure is drawn to - or the element itself.
-   * @param {String} themeName='dark' The name of the theme to use. Built-in themes are 'light' and 'dark'.
-   * @param {?Object} weights=null The weights for reactants, agents, and products.
-   * @param {String} textAbove='{reagents}' The text above the arrow.
-   * @param {String} textBelow='' The text below the arrow.
-   * @param {?Object} weights=null The weights for reactants, agents, and products.
-   * @param {Boolean} infoOnly=false Only output info on the molecule without drawing anything to the canvas.
-   *
-   * @returns {SVGElement} The svg element
-   */
-    draw(reaction, target, themeName = 'light', weights = null, textAbove = '{reagents}', textBelow = '', infoOnly = false) {
-        this.themeManager = new ThemeManager(this.molOpts.themes, themeName);
+     * Draws the parsed reaction smiles data to an SVG element.
+     *
+     * @param reaction  - The reaction object returned by the reaction smiles parser.
+     * @param target    - The id of the SVG element the structure is drawn to - or the element itself.
+     * @param themeName - The name of the theme to use.
+     * @param weights   - The weights for reactants, agents, and products.
+     * @param textAbove - The text above the arrow.
+     * @param textBelow - The text below the arrow.
+     * @param infoOnly  - Only output info on the molecule without drawing anything.
+     *
+     * @returns The (possibly new) SVG element that was drawn to.
+     */
+    draw(
+        reaction:  Reaction,
+        target:    string | SVGSVGElement | null,
+        themeName: string                 = 'light',
+        weights:   ReactionWeights | null = null,
+        textAbove: string                 = '{reagents}',
+        textBelow: string                 = '',
+        infoOnly:  boolean                = false
+    ): SVGSVGElement {
+        this.themeManager.setTheme(themeName);
 
         // Normalize the weights over the reaction molecules
-        if (this.opts.weights.normalize) {
+        if (weights && this.opts.weights.normalize) {
             let max = -Number.MAX_SAFE_INTEGER;
-            let min = Number.MAX_SAFE_INTEGER;
+            let min =  Number.MAX_SAFE_INTEGER;
 
             if ('reactants' in weights) {
                 for (let i = 0; i < weights.reactants.length; i++) {
@@ -138,21 +175,29 @@ export default class ReactionDrawer {
         if (target === null || target === 'svg') {
             svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-            svg.setAttributeNS(null, 'width', 500 + '');
-            svg.setAttributeNS(null, 'height', 500 + '');
+            svg.setAttributeNS(null, 'width',  '500');
+            svg.setAttributeNS(null, 'height', '500');
         }
-        else if (typeof target === 'string' || target instanceof String) {
+        else if (typeof target === 'string') {
             svg = document.getElementById(target);
+        }
+        else if (target instanceof String) {
+            svg = document.getElementById(target.valueOf());
         }
         else {
             svg = target;
         }
 
+        if (!(svg instanceof SVGSVGElement)) {
+            throw Error('Second argument was not an SVG element or the ID of an SVG element.');
+        }
+
+        // TODO: There should be an option to disable this.
         while (svg.firstChild) {
             svg.removeChild(svg.firstChild);
         }
 
-        let elements = [];
+        const elements = [];
 
         let maxHeight = 0.0;
 
@@ -171,11 +216,11 @@ export default class ReactionDrawer {
                 reactantWeights = weights.reactants[i];
             }
 
-            let reactantSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            const reactantSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 
             this.drawer.draw(reaction.reactants[i], reactantSvg, themeName, reactantWeights, infoOnly, [], this.opts.weights.normalize);
 
-            let element = {
+            const element = {
                 width:  reactantSvg.viewBox.baseVal.width  * this.opts.scale,
                 height: reactantSvg.viewBox.baseVal.height * this.opts.scale,
                 svg:    reactantSvg,
@@ -266,11 +311,11 @@ export default class ReactionDrawer {
                 productWeights = weights.products[i];
             }
 
-            let productSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            const productSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 
             this.drawer.draw(reaction.products[i], productSvg, themeName, productWeights, infoOnly, [], this.opts.weights.normalize);
 
-            let element = {
+            const element = {
                 width:  productSvg.viewBox.baseVal.width  * this.opts.scale,
                 height: productSvg.viewBox.baseVal.height * this.opts.scale,
                 svg:    productSvg,
@@ -288,8 +333,8 @@ export default class ReactionDrawer {
         let totalWidth = 0.0;
 
         elements.forEach((element) => {
-            let offsetX = element.offsetX || 0.0;
-            let offsetY = element.offsetY || 0.0;
+            const offsetX = element.offsetX || 0.0;
+            const offsetY = element.offsetY || 0.0;
 
             const y = ((maxHeight - element.height) / 2.0) + offsetY;
             maxY = Math.max(maxY, y + element.height);
@@ -315,11 +360,11 @@ export default class ReactionDrawer {
     }
 
     getPlus() {
-        let s = this.opts.plus.size;
-        let w = this.opts.plus.thickness;
-        let svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        let rect_h = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-        let rect_v = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        const s      = this.opts.plus.size;
+        const w      = this.opts.plus.thickness;
+        const svg    = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        const rect_h = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        const rect_v = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
 
         svg.setAttributeNS(null, 'id', 'plus');
 
@@ -343,9 +388,9 @@ export default class ReactionDrawer {
     }
 
     getArrowhead() {
-        let s = this.opts.arrow.headSize;
-        let marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
-        let polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        const s       = this.opts.arrow.headSize;
+        const marker  = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+        const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
 
         marker.setAttributeNS(null, 'id', 'arrowhead');
         marker.setAttributeNS(null, 'viewBox', `0 0 ${s} ${s}`);
@@ -365,10 +410,10 @@ export default class ReactionDrawer {
     }
 
     getCDArrowhead() {
-        let s = this.opts.arrow.headSize;
-        let sw = s * (7 / 4.5);
-        let marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
-        let path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        const s      = this.opts.arrow.headSize;
+        const sw     = s * (7 / 4.5);
+        const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+        const path   = document.createElementNS('http://www.w3.org/2000/svg', 'path');
 
         marker.setAttributeNS(null, 'id', 'arrowhead');
         marker.setAttributeNS(null, 'viewBox', `0 0 ${sw} ${s}`);
@@ -389,12 +434,11 @@ export default class ReactionDrawer {
     }
 
     getArrow() {
-        let s = this.opts.arrow.headSize;
-        let l = this.opts.arrow.length;
-
-        let svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        let defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-        let line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        const s    = this.opts.arrow.headSize;
+        const l    = this.opts.arrow.length;
+        const svg  = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
 
         defs.appendChild(this.getCDArrowhead());
         svg.appendChild(defs);
