@@ -76,10 +76,13 @@ describe('LRUCache', () => {
 
     describe('[Symbol.iterator]()', () => {
         it('should defer to the entries() function', () => {
-            const cache = makeCache(3);
-            const spy   = vi.spyOn(cache, 'entries');
-
+            const cache   = makeCache(3);
+            const spy     = vi.spyOn(cache, 'entries');
             const entries = cache.entries();
+
+            // Consume the generator...
+            const dummy = [...entries];
+
             expect(spy).toHaveBeenCalledTimes(1);
             expect(spy).toHaveLastReturnedWith(entries);
         });
