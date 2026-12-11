@@ -68,7 +68,7 @@ describe('Vector2', () => {
 
         it('should always return true when the vertex is a pseudo-element', () => {
             const atom = new Atom('N');
-            atom.hasAttachedPseudoElements = true;
+            atom.attachPseudoElement('Z', '');
 
             const vertex = new Vertex(ID, atom);
             expect(vertex.isTerminal()).toBe(true);

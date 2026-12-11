@@ -58,7 +58,6 @@ export default class Graph {
         atom.branchBond = node.branchBond;
         atom.ringbonds = node.ringbonds;
         atom.bracket = node.atom.element ? node.atom : null;
-        atom.class = node.atom.class;
 
         let parentVertex = this.vertices[parentVertexId];
         let vertex = this.addVertex(atom, parentVertex);
@@ -69,9 +68,6 @@ export default class Graph {
 
         // Add the id of this node to the parent as child
         if (parentVertexId !== null) {
-            vertex.value.addNeighbouringElement(parentVertex.value.element);
-            parentVertex.value.addNeighbouringElement(atom.element);
-
             // Add edge between this node and its parent
             const bond = isBranch ? vertex.value.branchBond : parentVertex.value.bondType;
             this.addEdge(parentVertexId, vertex.id, bond || '-');

@@ -1,19 +1,31 @@
-// @ts-check
-// we use the drawer to do all the preprocessing. then we take over the drawing
-// portion to output to svg
-import Atom         from './Atom';
 import DrawerBase   from './DrawerBase';
 import GaussDrawer  from './GaussDrawer';
+import Graph        from './Graph';
 import Line         from './Line';
 import Ring         from './Ring';
 import SvgWrapper   from './SvgWrapper';
 import ThemeManager from './ThemeManager';
 import Vector2      from './Vector2';
 
+import {AllMoleculeOptions} from './Types';
+import {MoleculeOptions}    from './Types';
+
+/**
+ * A class that draws molecules to SVGs.
+ *
+ * It uses DrawerBase to do all the preprocessing, then
+ * takes over the drawing portion and outputs to an SVG.
+ */
 export default class SvgDrawer {
-    constructor(options, clear = true) {
+    clear:        boolean;
+    opts:         AllMoleculeOptions;
+    preprocessor: DrawerBase;
+    svgWrapper:   SvgWrapper;
+    themeManager: ThemeManager;
+
+    constructor(options: MoleculeOptions = {}, clear: boolean = true) {
         this.preprocessor = new DrawerBase(options);
-        this.opts = this.preprocessor.opts;
+        this.opts = this.preprocessor.opts as AllMoleculeOptions;
         this.clear = clear;
         this.svgWrapper = null;
     }
@@ -21,14 +33,25 @@ export default class SvgDrawer {
     /**
      * Draws the parsed smiles data to an svg element.
      *
-     * @param {Object} data The tree returned by the smiles parser.
-     * @param {?(string|String|Element)} target The id of the HTML svg element the structure is drawn to - or the element itself.
-     * @param {String} themeName='dark' The name of the theme to use. Built-in themes are 'light' and 'dark'.
-     * @param {Boolean} infoOnly=false Only output info on the molecule without drawing anything to the canvas.
+     * @param data              - The tree returned by the smiles parser.
+     * @param target            - The id of the SVG element the structure is drawn to - or the element itself.
+     * @param themeName         - The name of the theme to use.
+     * @param weights           - An optional array of weights, one for each heavy atom.
+     * @param infoOnly          - Only output info on the molecule without drawing anything to the canvas.
+     * @param highlightAtoms    - An old method of highlighting atoms. Undocumented!
+     * @param weightsNormalized - Set this to true if the weights are pre-normalized.
      *
-     * @returns {SVGSVGElement} The (possibly new) SVG element that was drawn to.
+     * @returns The (possibly new) SVG element that was drawn to.
      */
-    draw(data, target, themeName = 'light', weights = null, infoOnly = false, highlight_atoms = [], weightsNormalized = false) {
+    draw(
+        data:   Graph,
+        target: string | SVGSVGElement | null,
+        themeName:         string   = 'light',
+        weights:           number[] = null,
+        infoOnly:          boolean  = false,
+        highlightAtoms:    number[] = [],
+        weightsNormalized: boolean  = false
+    ): SVGSVGElement {
         let svg = null;
 
         if (target === null || target === 'svg') {
@@ -52,7 +75,7 @@ export default class SvgDrawer {
             throw Error('Second argument was not an SVG or the ID of an SVG.');
         }
 
-        let optionBackup = {
+        const optionBackup = {
             padding:        this.opts.padding,
             compactDrawing: this.opts.compactDrawing,
         };
@@ -63,9 +86,9 @@ export default class SvgDrawer {
             this.opts.compactDrawing = false;
         }
 
-        let preprocessor = this.preprocessor;
+        const preprocessor = this.preprocessor;
 
-        preprocessor.initDraw(data, themeName, infoOnly, highlight_atoms);
+        preprocessor.initDraw(data, themeName, infoOnly, highlightAtoms);
 
         if (!infoOnly) {
             this.themeManager = new ThemeManager(this.opts.themes, themeName);
@@ -110,14 +133,24 @@ export default class SvgDrawer {
     /**
      * Draws the parsed smiles data to a canvas element.
      *
-     * @param {Object} data The tree returned by the smiles parser.
-     * @param {(string|String|HTMLCanvasElement)} target The id of the HTML canvas element the structure is drawn to - or the element itself.
-     * @param {String} themeName='dark' The name of the theme to use. Built-in themes are 'light' and 'dark'.
-     * @param {Boolean} infoOnly=false Only output info on the molecule without drawing anything to the canvas.
+     * @param data      - The tree returned by the smiles parser.
+     * @param target    - The id of the HTML canvas element the structure is drawn to - or the element itself.
+     * @param themeName - The name of the theme to use.
+     * @param infoOnly  - Only output info on the molecule without drawing anything to the canvas.
+     *
+     * @returns The (possibly new) canvas that was drawn to.
      */
-    drawCanvas(data, target, themeName = 'light', infoOnly = false) {
+    drawCanvas(
+        data:      Graph,
+        target:    string | HTMLCanvasElement | null,
+        themeName: string  = 'light',
+        infoOnly:  boolean = false,
+    ): HTMLCanvasElement {
         let canvas = null;
-        if (target instanceof String) {
+        if (canvas === null) {
+            canvas = document.createElement('canvas');
+        }
+        else if (target instanceof String) {
             canvas = document.getElementById(target.valueOf());
         }
         else if (typeof target === 'string') {
@@ -131,7 +164,7 @@ export default class SvgDrawer {
             throw Error('Second argument was not a canvas or the ID of a canvas.');
         }
 
-        let svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
         // 500 as a size is arbritrary, but the canvas is scaled when drawn to the canvas anyway
         svg.setAttributeNS(null, 'viewBox', '0 0 ' + 500 + ' ' + 500);
@@ -139,39 +172,34 @@ export default class SvgDrawer {
         svg.setAttributeNS(null, 'height', 500 + '');
         svg.setAttributeNS(null, 'style', 'visibility: hidden: position: absolute; left: -1000px');
         document.body.appendChild(svg);
-        this.draw(data, svg, themeName, infoOnly);
+        this.draw(data, svg, themeName, null, infoOnly);
         this.svgWrapper.toCanvas(canvas, this.opts.width, this.opts.height);
         document.body.removeChild(svg);
-        return target;
+        return canvas;
     }
 
     /**
      * Draws a ring inside a provided ring, indicating aromaticity.
      *
-     * @param {Ring} ring A ring.
+     * @param ring - A ring.
      */
-    drawAromaticityRing(ring) {
-        let svgWrapper = this.svgWrapper;
-        svgWrapper.drawRing(ring.center.x, ring.center.y, ring.getSize());
+    drawAromaticityRing(ring: Ring): void {
+        this.svgWrapper.drawRing(ring.center.x, ring.center.y, ring.getSize());
     }
 
     /**
      * Draw the actual edges as bonds.
      *
-     * @param {Boolean} debug A boolean indicating whether or not to draw debug helpers.
+     * @param debug - A boolean indicating whether or not to draw debug helpers.
      */
-    drawEdges(debug) {
-        let preprocessor = this.preprocessor,
-            graph = preprocessor.graph,
-            rings = preprocessor.rings,
-            drawn = Array(this.preprocessor.graph.edges.length);
-
+    drawEdges(debug: boolean): void {
+        const preprocessor = this.preprocessor;
+        const graph = preprocessor.graph;
+        const drawn = Array(graph.edges.length);
         drawn.fill(false);
 
         graph.traverseBF(0, (vertex) => {
-            let edges = graph.getEdges(vertex.id);
-            for (let i = 0; i < edges.length; i++) {
-                let edgeId = edges[i];
+            for (const edgeId of graph.getEdges(vertex.id)) {
                 if (!drawn[edgeId]) {
                     drawn[edgeId] = true;
                     this.drawEdge(edgeId, debug);
@@ -187,9 +215,7 @@ export default class SvgDrawer {
         // skip the circle here and let drawEdge fall back to dashed bonds
         // long term fix is to kekulise aromatic input for bridged systems in
         // the parser so the fallback is no longer needed
-        for (let i = 0; i < rings.length; i++) {
-            let ring = rings[i];
-
+        for (const ring of preprocessor.rings) {
             if (!preprocessor.isRingAromatic(ring)) continue;
 
             if (ring.isPartOfBridged && !preprocessor.isRingRegularPolygon(ring)) {
@@ -203,18 +229,17 @@ export default class SvgDrawer {
     /**
      * Draw the an edge as a bond.
      *
-     * @param {Number} edgeId An edge id.
-     * @param {Boolean} debug A boolean indicating whether or not to draw debug helpers.
+     * @param edgeId - An edge id.
+     * @param debug  - A boolean indicating whether or not to draw debug helpers.
      */
-    drawEdge(edgeId, debug) {
-        let preprocessor = this.preprocessor,
-            opts = preprocessor.opts,
-            svgWrapper = this.svgWrapper,
-            edge = preprocessor.graph.edges[edgeId],
-            vertexA = preprocessor.graph.vertices[edge.sourceId],
-            vertexB = preprocessor.graph.vertices[edge.targetId],
-            elementA = vertexA.value.element,
-            elementB = vertexB.value.element;
+    drawEdge(edgeId: number, debug: boolean): void {
+        const preprocessor = this.preprocessor;
+        const opts         = preprocessor.opts;
+        const svgWrapper   = this.svgWrapper;
+
+        const edge     = preprocessor.graph.edges[edgeId];
+        const vertexA  = preprocessor.graph.vertices[edge.sourceId];
+        const vertexB  = preprocessor.graph.vertices[edge.targetId];
 
         if ((!vertexA.value.isDrawn || !vertexB.value.isDrawn) && preprocessor.opts.atomVisualization === 'default') {
             return;
@@ -222,14 +247,14 @@ export default class SvgDrawer {
 
         const color = svgWrapper.getBondColor(vertexA, vertexB);
 
-        let a = vertexA.position,
-            b = vertexB.position,
-            normals = preprocessor.getEdgeNormals(edge),
-            // Create a point on each side of the line
-            sides = [
-                Vector2.multiply(normals[0], 10).add(a),
-                Vector2.multiply(normals[1], 10).add(a),
-            ];
+        const a       = vertexA.position;
+        const b       = vertexB.position;
+        const normals = preprocessor.getEdgeNormals(edge);
+        // Create a point on each side of the line
+        const sides = [
+            Vector2.multiply(normals[0], 10).add(a),
+            Vector2.multiply(normals[1], 10).add(a),
+        ];
 
         // The third condition handles aromatic bonds inside a bridged ring
         // system whose 2D projection is too distorted for the usual
@@ -241,7 +266,7 @@ export default class SvgDrawer {
         // The long-term fix is to kekulise aromatic input for bridged
         // systems in the parser (explicit single/double) so the fallback
         // is no longer needed.
-        let aromaticRing = (edge.isPartOfAromaticRing
+        const aromaticRing = (edge.isPartOfAromaticRing
             && vertexA.value.bridgedRing !== null
             && vertexB.value.bridgedRing !== null)
             ? preprocessor.getLargestOrAromaticCommonRing(vertexA, vertexB)
@@ -252,15 +277,15 @@ export default class SvgDrawer {
             || (aromaticRing && !preprocessor.isRingRegularPolygon(aromaticRing))
         ) {
             // Always draw double bonds inside the ring
-            let inRing = preprocessor.areVerticesInSameRing(vertexA, vertexB);
-            let s = preprocessor.chooseSide(vertexA, vertexB, sides);
+            const inRing = preprocessor.areVerticesInSameRing(vertexA, vertexB);
+            const s      = preprocessor.chooseSide(vertexA, vertexB, sides);
 
             if (inRing) {
                 // Always draw double bonds inside a ring
                 // if the bond is shared by two rings, it is drawn in the larger
                 // problem: smaller ring is aromatic, bond is still drawn in larger -> fix this
-                let lcr = preprocessor.getLargestOrAromaticCommonRing(vertexA, vertexB);
-                let center = lcr.center;
+                const lcr    = preprocessor.getLargestOrAromaticCommonRing(vertexA, vertexB);
+                const center = lcr.center;
 
                 normals[0].multiply(opts.bondSpacing);
                 normals[1].multiply(opts.bondSpacing);
@@ -269,82 +294,86 @@ export default class SvgDrawer {
                 let line = null;
 
                 if (center.sameSideAs(vertexA.position, vertexB.position, Vector2.add(a, normals[0]))) {
-                    line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
+                    line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]));
                 }
                 else {
-                    line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
+                    line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]));
                 }
 
                 line.shorten(opts.bondLength - opts.shortBondLength * opts.bondLength);
 
                 // Set dashed to true if the edge is part of an aromatic ring:
                 svgWrapper.drawLine(line, edge.isPartOfAromaticRing, color);
-                svgWrapper.drawLine(new Line(a, b, elementA, elementB), false, color);
+                svgWrapper.drawLine(new Line(a, b), false, color);
             }
             else if (edge.center
                 || (vertexA.isTerminal() && vertexB.isTerminal())
                 || (s.anCount == 0 && s.bnCount > 1)
                 || (s.bnCount == 0 && s.anCount > 1)
             ) {
-                this.multiplyNormals(normals, opts.halfBondSpacing);
+                normals[0].multiply(opts.halfBondSpacing);
+                normals[1].multiply(opts.halfBondSpacing);
 
-                let lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB),
-                    lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
+                const lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]));
+                const lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]));
 
                 svgWrapper.drawLine(lineA, false, color);
                 svgWrapper.drawLine(lineB, false, color);
             }
             else if ((s.sideCount[0] > s.sideCount[1]) || (s.totalSideCount[0] > s.totalSideCount[1])) {
-                this.multiplyNormals(normals, opts.bondSpacing);
+                normals[0].multiply(opts.bondSpacing);
+                normals[1].multiply(opts.bondSpacing);
 
-                let line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
+                const line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]));
 
                 line.shorten(opts.bondLength - opts.shortBondLength * opts.bondLength);
 
                 svgWrapper.drawLine(line, false, color);
-                svgWrapper.drawLine(new Line(a, b, elementA, elementB), false, color);
+                svgWrapper.drawLine(new Line(a, b), false, color);
             }
             else if ((s.sideCount[0] < s.sideCount[1]) || (s.totalSideCount[0] <= s.totalSideCount[1])) {
-                this.multiplyNormals(normals, opts.bondSpacing);
+                normals[0].multiply(opts.bondSpacing);
+                normals[1].multiply(opts.bondSpacing);
 
-                let line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
+                const line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]));
 
                 line.shorten(opts.bondLength - opts.shortBondLength * opts.bondLength);
                 svgWrapper.drawLine(line, false, color);
-                svgWrapper.drawLine(new Line(a, b, elementA, elementB), false, color);
+                svgWrapper.drawLine(new Line(a, b), false, color);
             }
         }
         else if (edge.bondType === '#') {
             normals[0].multiply(opts.bondSpacing / 1.5);
             normals[1].multiply(opts.bondSpacing / 1.5);
 
-            let lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
-            let lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
+            const lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]));
+            const lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]));
 
             svgWrapper.drawLine(lineA, false, color);
             svgWrapper.drawLine(lineB, false, color);
-            svgWrapper.drawLine(new Line(a, b, elementA, elementB), false, color);
+            svgWrapper.drawLine(new Line(a, b), false, color);
         }
         else if (edge.bondType === '.') {
             // TODO: Something... maybe... version 2?
         }
         else {
-            let isChiralCenterA = vertexA.value.isStereoCenter;
-            let isChiralCenterB = vertexB.value.isStereoCenter;
+            // NOTE: This may cause problems in the (rare) case where
+            // we have to draw a wedge between two chiral centers.
+            const line = vertexA.value.isStereoCenter ? new Line(a, b) : new Line(b, a);
 
             if (edge.wedge === 'up') {
-                svgWrapper.drawWedge(new Line(a, b, elementA, elementB, isChiralCenterA, isChiralCenterB), color);
+                svgWrapper.drawWedge(line, color);
             }
             else if (edge.wedge === 'down') {
-                svgWrapper.drawDashedWedge(new Line(a, b, elementA, elementB, isChiralCenterA, isChiralCenterB), color);
+                svgWrapper.drawDashedWedge(line, color);
             }
             else {
-                svgWrapper.drawLine(new Line(a, b, elementA, elementB, isChiralCenterA, isChiralCenterB), false, color);
+                svgWrapper.drawLine(line, false, color);
             }
         }
 
         if (debug) {
-            let midpoint = Vector2.midpoint(a, b);
+            const midpoint = Vector2.midpoint(a, b);
             svgWrapper.drawDebugText(midpoint.x, midpoint.y, 'e' + edgeId, '#0c0');
         }
     }
@@ -352,20 +381,16 @@ export default class SvgDrawer {
     /**
      * Draw the highlights for atoms to the canvas.
      *
-     * @param {Boolean} _debug UNUSED
+     * @param _debug - UNUSED
      */
-    drawAtomHighlights(_debug) {
-        let preprocessor = this.preprocessor;
-        let graph = preprocessor.graph;
-        let svgWrapper = this.svgWrapper;
+    drawAtomHighlights(_debug: boolean): void {
+        const preprocessor = this.preprocessor;
+        const graph        = preprocessor.graph;
+        const svgWrapper   = this.svgWrapper;
 
-        for (let i = 0; i < graph.vertices.length; i++) {
-            let vertex = graph.vertices[i];
-            let atom = vertex.value;
-
-            for (let j = 0; j < preprocessor.highlight_atoms.length; j++) {
-                let highlight = preprocessor.highlight_atoms[j];
-                if (atom.class === highlight[0]) {
+        for (const vertex of graph.vertices) {
+            for (const highlight of preprocessor.highlight_atoms) {
+                if (vertex.value.bracket && vertex.value.bracket.class === highlight[0]) {
                     svgWrapper.drawAtomHighlight(vertex.position.x, vertex.position.y, highlight[1]);
                 }
             }
@@ -375,60 +400,54 @@ export default class SvgDrawer {
     /**
      * Draws the vertices representing atoms to the canvas.
      *
-     * @param {Boolean} debug A boolean indicating whether or not to draw debug messages to the canvas.
+     * @param debug - A boolean indicating whether or not to draw debug messages to the canvas.
      */
-    drawVertices(debug) {
-        let preprocessor = this.preprocessor,
-            opts = preprocessor.opts,
-            graph = preprocessor.graph,
-            rings = preprocessor.rings,
-            svgWrapper = this.svgWrapper;
+    drawVertices(debug: boolean): void {
+        const preprocessor = this.preprocessor;
+        const opts         = preprocessor.opts;
+        const graph        = preprocessor.graph;
+        const rings        = preprocessor.rings;
+        const svgWrapper   = this.svgWrapper;
 
-        for (let i = 0; i < graph.vertices.length; i++) {
-            let vertex = graph.vertices[i];
-            let atom = vertex.value;
-            let charge = 0;
-            let isotope = 0;
-            let element = atom.element;
-            let hydrogens = atom.countImplicitHydrogens();
-            let dir = vertex.getTextDirection(vertex.isTerminal());
+        for (const vertex of graph.vertices) {
+            const atom            = vertex.value;
+            const element         = atom.element;
+            const hydrogens       = atom.countImplicitHydrogens();
+            const charge          = atom.bracket ? atom.bracket.charge  : 0;
+            const isotope         = atom.bracket ? atom.bracket.isotope : 0;
             const showCarbonsMode = DrawerBase.getEffectiveShowCarbonsMode(opts);
-            let isTerminal = (showCarbonsMode === 'terminal' || element !== 'C' || atom.hasAttachedPseudoElements) ? vertex.isTerminal() : false;
-            let isCarbon = atom.element === 'C';
+            let   isExplicit      = element !== 'C' || atom.hasAttachedPseudoElements;
 
             if (element === 'C') {
-                const isRingCarbon = atom.rings && atom.rings.length > 0;
                 if (showCarbonsMode === 'none') {
-                    isCarbon = true;
-                    isTerminal = false;
+                    // NOTE: This would hide carbons with attached pseudo-elements!
+                    // It's probably better to do nothing...
+                    // isExplicit = false;
+                }
+                else if (showCarbonsMode === 'terminal') {
+                    isExplicit ||= vertex.isTerminal();
+                }
+                else if (showCarbonsMode === 'acyclic') {
+                    isExplicit ||= atom.rings.length === 0;
                 }
                 else if (showCarbonsMode === 'all') {
-                    isCarbon = false;
-                    isTerminal = true;
+                    isExplicit = true;
                 }
-                else if (showCarbonsMode === 'acyclic' && !isRingCarbon) {
-                    isCarbon = false;
-                    isTerminal = true;
-                }
-            }
-
-            if (atom.bracket) {
-                charge = atom.bracket.charge;
-                isotope = atom.bracket.isotope;
             }
 
             // If the molecule has less than 3 elements, always write the "C" for carbon
             // Likewise, if the carbon has a charge or an isotope, always draw it
             if (charge || isotope || graph.vertices.length < 3) {
-                isCarbon = false;
+                isExplicit = true;
             }
 
             if (opts.atomVisualization === 'allballs') {
                 svgWrapper.drawBall(vertex.position.x, vertex.position.y, element);
             }
-            else if ((atom.isDrawn && (!isCarbon || atom.drawExplicit || isTerminal || atom.hasAttachedPseudoElements)) || graph.vertices.length === 1) {
+            else if (atom.isDrawn && (isExplicit || atom.drawExplicit)) {
                 if (opts.atomVisualization === 'default') {
-                    let attachedPseudoElements = atom.getAttachedPseudoElements();
+                    const attachedPseudoElements = atom.getAttachedPseudoElements();
+                    let dir = vertex.getTextDirection(vertex.isTerminal());
 
                     // Draw to the right if the whole molecule is concatenated into one string
                     if (atom.hasAttachedPseudoElements && graph.vertices.length === Object.keys(attachedPseudoElements).length + 1) {
@@ -436,7 +455,7 @@ export default class SvgDrawer {
                     }
 
                     svgWrapper.drawText(vertex.position.x, vertex.position.y,
-                        element, hydrogens, dir, isTerminal, charge, isotope, graph.vertices.length, attachedPseudoElements);
+                        element, hydrogens, dir, vertex.isTerminal(), charge, isotope, graph.vertices.length, attachedPseudoElements);
                 }
                 else if (opts.atomVisualization === 'balls') {
                     svgWrapper.drawBall(vertex.position.x, vertex.position.y, element);
@@ -444,9 +463,9 @@ export default class SvgDrawer {
             }
             else if (vertex.neighbours.length === 2 && vertex.forcePositioned == true) {
                 // If there is a carbon which bonds are in a straight line, draw a dot
-                let a = vertex.neighbours[0].position;
-                let b = vertex.neighbours[1].position;
-                let angle = Vector2.threePointangle(vertex.position, a, b);
+                const a = vertex.neighbours[0].position;
+                const b = vertex.neighbours[1].position;
+                const angle = Vector2.threePointangle(vertex.position, a, b);
 
                 if (Math.abs(Math.PI - angle) < 0.1) {
                     svgWrapper.drawPoint(vertex.position.x, vertex.position.y, element);
@@ -462,18 +481,20 @@ export default class SvgDrawer {
 
         // Draw the ring centers for debug purposes
         if (opts.debug) {
-            for (let i = 0; i < rings.length; i++) {
-                let center = rings[i].center;
-                svgWrapper.drawDebugPoint(center.x, center.y, 'r' + rings[i].id, '#00f');
+            for (const ring of rings) {
+                const center = ring.center;
+                svgWrapper.drawDebugPoint(center.x, center.y, 'r' + ring.id, '#00f');
             }
         }
     }
 
     /**
      * Draw the weights on a background image.
-     * @param {Number[]} weights The weights assigned to each atom.
+     *
+     * @param weights           - The weights assigned to each atom.
+     * @param weightsNormalized - Set this to true to skip normalization.
      */
-    drawWeights(weights, weightsNormalized) {
+    drawWeights(weights: number[], weightsNormalized: boolean): void {
         if (!weights) {
             return;
         }
@@ -489,8 +510,7 @@ export default class SvgDrawer {
 
         let min = 0;
         let max = 0;
-        for (let i = 0; i < weights.length; ++i) {
-            const weight = weights[i];
+        for (const weight of weights) {
             if (!weight) continue;
 
             if (weight < min) min = weight;
@@ -521,7 +541,7 @@ export default class SvgDrawer {
             return new Vector2(vertex.position.x - minX, vertex.position.y - minY);
         });
 
-        let gd = new GaussDrawer(
+        const gd = new GaussDrawer(
             points, weights, this.svgWrapper.drawingWidth, this.svgWrapper.drawingHeight,
             this.opts.weights.sigma, this.opts.weights.interval, this.opts.weights.colormap,
             this.opts.weights.opacity, weightsNormalized
@@ -536,27 +556,20 @@ export default class SvgDrawer {
     /**
      * Returns the total overlap score of the current molecule.
      *
-     * @returns {Number} The overlap score.
+     * @returns The overlap score.
      */
-    getTotalOverlapScore() {
+    getTotalOverlapScore(): number {
         return this.preprocessor.getTotalOverlapScore();
     }
 
     /**
      * Returns the molecular formula of the loaded molecule as a string.
      *
-     * @returns {String} The molecular formula.
+     * @param - A specific molecule to get the formula for.
+     *
+     * @returns The molecular formula.
      */
-    getMolecularFormula(graph = null) {
+    getMolecularFormula(graph?: Graph): string {
         return this.preprocessor.getMolecularFormula(graph);
-    }
-
-    /**
-     * @param {Array} normals list of normals to multiply
-     * @param {Number} spacing value to multiply normals by
-     */
-    multiplyNormals(normals, spacing) {
-        normals[0].multiply(spacing);
-        normals[1].multiply(spacing);
     }
 }
