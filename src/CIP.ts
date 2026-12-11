@@ -219,12 +219,11 @@ export class CIPTree {
             visited.set(this.vertex, mydepth);
             this.visited = null;
 
-            for (const index of this.vertex.neighbours) {
-                let links = this.graph.getEdge(this.vertex.id, index).weight;
+            for (const neighbour of this.vertex.neighbours) {
+                let links = this.graph.getEdge(this.vertex.id, neighbour.id).weight;
                 if (!links) continue;
 
-                const neighbour = this.graph.vertices[index];
-                let   depth     = visited.get(neighbour);
+                let depth = visited.get(neighbour);
 
                 if (Object.is(neighbour, this.parent)) {
                     // Add one less link.
@@ -344,8 +343,8 @@ export default class CIP {
         const nNeighbours = vertex.neighbours.length;
         const order = new Array(nNeighbours);
         for (let i = 0; i < nNeighbours; ++i) {
-            const vid = root.children[i].vertex.id;
-            order[i] = vertex.neighbours.findIndex(nid => nid === vid);
+            const v = root.children[i].vertex;
+            order[i] = vertex.neighbours.findIndex(n => n === v);
         }
 
         return order;

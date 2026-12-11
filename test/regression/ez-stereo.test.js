@@ -94,8 +94,8 @@ describe('E/Z double bond visual geometry', () => {
         const db = findNonRingDoubleBond(pp.graph);
         expect(db).not.toBeNull();
 
-        const neighborsA = pp.graph.vertices[db.a].getNeighbours().filter(n => n !== db.b);
-        const neighborsB = pp.graph.vertices[db.b].getNeighbours().filter(n => n !== db.a);
+        const neighborsA = pp.graph.vertices[db.a].neighbours.filter(n => n.id !== db.b);
+        const neighborsB = pp.graph.vertices[db.b].neighbours.filter(n => n.id !== db.a);
 
         // Find stereo-bonded neighbors
         let methylId = -1, phenylId = -1, esterId = -1;
@@ -145,7 +145,7 @@ describe('E/Z double bond visual geometry', () => {
         }
         expect(dbA).not.toBe(-1);
 
-        const neighborsB = graph.vertices[dbB].getNeighbours().filter(n => n !== dbA);
+        const neighborsB = graph.vertices[dbB].neighbours.filter(n => n.id !== dbA);
 
         // Find the \ neighbor on B side (should be Z with methyl)
         for (const nb of neighborsB) {

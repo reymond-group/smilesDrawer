@@ -666,10 +666,10 @@ export default class DrawerBase {
                     if (subTreeOverlap.value > this.opts.overlapSensitivity) {
                         let vertexA = this.graph.vertices[a];
                         let vertexB = this.graph.vertices[b];
-                        let neighboursB = vertexB.getNeighbours(a);
+                        let neighboursB = vertexB.neighbours.filter(n => n !== vertexA);
 
                         if (neighboursB.length === 1) {
-                            let neighbour = this.graph.vertices[neighboursB[0]];
+                            let neighbour = neighboursB[0];
                             let angle = neighbour.position.getRotateAwayFromAngle(vertexA.position, vertexB.position, MathHelper.toRad(120));
 
                             this.rotateSubtree(neighbour.id, vertexB.id, angle, vertexB.position);
@@ -693,8 +693,8 @@ export default class DrawerBase {
                                 continue;
                             }
 
-                            let neighbourA = this.graph.vertices[neighboursB[0]];
-                            let neighbourB = this.graph.vertices[neighboursB[1]];
+                            let neighbourA = neighboursB[0];
+                            let neighbourB = neighboursB[1];
 
                             if (neighbourA.value.rings.length === 1 && neighbourB.value.rings.length === 1) {
                                 // We only want the case where these two neighbours belong to the same ring.
@@ -861,11 +861,9 @@ export default class DrawerBase {
                     // The new edge goes from this vertex to the other vertex,
                     // so the bond from openBonds is the "reverse" bond.
                     const bond = DrawerBase.getRingbondType(ringbondBond, targetRingbondBond);
-                    const edge = this.graph.addEdge(sourceVertexId, targetVertexId, bond);
+                    this.graph.addEdge(sourceVertexId, targetVertexId, bond);
 
                     let targetVertex = this.graph.vertices[targetVertexId];
-
-                    vertex.addRingbondChild(targetVertexId, j);
 
                     // Find the ringbond index on the TARGET vertex (not the source)
                     let targetRingbondIdx = 0;
@@ -875,10 +873,9 @@ export default class DrawerBase {
                             break;
                         }
                     }
-                    targetVertex.addRingbondChild(sourceVertexId, targetRingbondIdx);
-                    vertex.edges.push(edge.id);
-                    targetVertex.edges.push(edge.id);
 
+                    vertex.addRingbondChild(targetVertex, j);
+                    targetVertex.addRingbondChild(vertex, targetRingbondIdx);
                     openBonds.delete(ringbondId);
                 }
             }
@@ -978,7 +975,7 @@ export default class DrawerBase {
                 continue;
             }
 
-            const neighbour = this.graph.vertices[vertex.neighbours[0]];
+            const neighbour = vertex.neighbours[0];
             if (!neighbour.value.isStereoCenter
                 || (neighbour.value.rings.length < 2 && !neighbour.value.bridgedRing)
                 || (neighbour.value.bridgedRing && neighbour.value.originalRings.length < 2)
@@ -1292,9 +1289,10 @@ export default class DrawerBase {
             let vertex = this.graph.vertices[id];
             let onRing = false;
 
-            for (let j = 0; j < vertex.edges.length; j++) {
-                if (this.edgeRingCount(vertex.edges[j]) === 1) {
+            for (const eid of this.graph.getEdges(vertex.id)) {
+                if (this.edgeRingCount(eid) === 1) {
                     onRing = true;
+                    break;
                 }
             }
 
@@ -1690,10 +1688,11 @@ export default class DrawerBase {
       }
      */
     chooseSide(vertexA, vertexB, sides) {
-    // Check which side has more vertices
-    // Get all the vertices connected to the both ends
-        let an = vertexA.getNeighbours(vertexB.id);
-        let bn = vertexB.getNeighbours(vertexA.id);
+        // Check which side has more vertices
+        // Get all the vertices connected to the both ends
+        // TODO: Change this to a pair of loops to avoid unnecessary copying.
+        const an = vertexA.neighbours.filter(n => n !== vertexB);
+        const bn = vertexB.neighbours.filter(n => n !== vertexA);
 
         // All vertices connected to the edge vertexA to vertexB
         const tn = an.concat(bn);
@@ -1701,10 +1700,8 @@ export default class DrawerBase {
         // Only considering the connected vertices
         let sideCount = [0, 0];
 
-        for (let i = 0; i < tn.length; i++) {
-            let v = this.graph.vertices[tn[i]].position;
-
-            if (v.sameSideAs(vertexA.position, vertexB.position, sides[0])) {
+        for (const v of tn) {
+            if (v.position.sameSideAs(vertexA.position, vertexB.position, sides[0])) {
                 sideCount[0]++;
             }
             else {
@@ -2008,7 +2005,7 @@ export default class DrawerBase {
             let isotope = 0;
             let element = atom.element;
             let hydrogens = atom.countImplicitHydrogens();
-            let dir = vertex.getTextDirection(this.graph.vertices);
+            let dir = vertex.getTextDirection(vertex.isTerminal());
             const showCarbonsMode = DrawerBase.getEffectiveShowCarbonsMode(this.opts);
             let isTerminal = (showCarbonsMode === 'terminal' || element !== 'C' || atom.hasAttachedPseudoElements) ? vertex.isTerminal() : false;
             let isCarbon = atom.element === 'C';
@@ -2058,10 +2055,10 @@ export default class DrawerBase {
                     this.canvasWrapper.drawBall(vertex.position.x, vertex.position.y, element);
                 }
             }
-            else if (vertex.getNeighbourCount() === 2 && vertex.forcePositioned == true) {
+            else if (vertex.neighbours.length === 2 && vertex.forcePositioned == true) {
                 // If there is a carbon which bonds are in a straight line, draw a dot
-                let a = this.graph.vertices[vertex.neighbours[0]].position;
-                let b = this.graph.vertices[vertex.neighbours[1]].position;
+                let a = vertex.neighbours[0].position;
+                let b = vertex.neighbours[1].position;
                 let angle = Vector2.threePointangle(vertex.position, a, b);
 
                 if (Math.abs(Math.PI - angle) < 0.1) {
@@ -2229,7 +2226,7 @@ export default class DrawerBase {
                 let vertex = this.graph.vertices[v];
 
                 if (!vertex.positioned) {
-                    vertex.setPosition(center.x + Math.cos(a) * radius, center.y + Math.sin(a) * radius);
+                    vertex.position = new Vector2(center.x + Math.cos(a) * radius, center.y + Math.sin(a) * radius);
                 }
 
                 a += angle;
@@ -2329,12 +2326,9 @@ export default class DrawerBase {
         // Next, draw atoms that are not part of a ring that are directly attached to this ring
         for (let i = 0; i < ring.members.length; i++) {
             let ringMember = this.graph.vertices[ring.members[i]];
-            let ringMemberNeighbours = ringMember.neighbours;
 
             // If there are multiple, the ovlerap will be resolved in the appropriate step
-            for (let j = 0; j < ringMemberNeighbours.length; j++) {
-                let v = this.graph.vertices[ringMemberNeighbours[j]];
-
+            for (const v of ringMember.neighbours) {
                 if (v.positioned) {
                     continue;
                 }
@@ -2372,28 +2366,28 @@ export default class DrawerBase {
             // Find stereo-marked (/ or \) bonds on each side
             let stereoA = null, stereoB = null;
 
-            for (const nid of graph.vertices[vA].getNeighbours()) {
-                if (nid === vB) continue;
-                const e = graph.getEdge(vA, nid);
+            for (const neighbour of graph.vertices[vA].neighbours) {
+                if (neighbour.id === vB) continue;
+                const e = graph.getEdge(vA, neighbour.id);
                 if (e && (e.bondType === '/' || e.bondType === '\\')) {
                     // '/' means source is below, target is above
                     // So neighbor's side depends on whether it's source or target
                     let neighborAbove = (e.sourceId === vA)
                         ? (e.bondType === '/')    // B=A/N: N above
                         : (e.bondType === '\\');  // N\A=B: N above
-                    stereoA = {nid, above: neighborAbove};
+                    stereoA = {nid: neighbour.id, above: neighborAbove};
                     break;
                 }
             }
 
-            for (const nid of graph.vertices[vB].getNeighbours()) {
-                if (nid === vA) continue;
-                const e = graph.getEdge(vB, nid);
+            for (const neighbour of graph.vertices[vB].neighbours) {
+                if (neighbour.id === vA) continue;
+                const e = graph.getEdge(vB, neighbour.id);
                 if (e && (e.bondType === '/' || e.bondType === '\\')) {
                     let neighborAbove = (e.sourceId === vB)
                         ? (e.bondType === '/')
                         : (e.bondType === '\\');
-                    stereoB = {nid, above: neighborAbove};
+                    stereoB = {nid: neighbour.id, above: neighborAbove};
                     break;
                 }
             }
@@ -2422,14 +2416,14 @@ export default class DrawerBase {
             // Prefer to flip from the side with fewer stereo bonds to avoid
             // disrupting other stereo constraints at the same carbon.
             let countA = 0, countB = 0;
-            for (const nid of graph.vertices[vA].getNeighbours()) {
-                if (nid === vB) continue;
-                const e = graph.getEdge(vA, nid);
+            for (const neighbour of graph.vertices[vA].neighbours) {
+                if (neighbour.id === vB) continue;
+                const e = graph.getEdge(vA, neighbour.id);
                 if (e && (e.bondType === '/' || e.bondType === '\\')) countA++;
             }
-            for (const nid of graph.vertices[vB].getNeighbours()) {
-                if (nid === vA) continue;
-                const e = graph.getEdge(vB, nid);
+            for (const neighbour of graph.vertices[vB].neighbours) {
+                if (neighbour.id === vA) continue;
+                const e = graph.getEdge(vB, neighbour.id);
                 if (e && (e.bondType === '/' || e.bondType === '\\')) countB++;
             }
 
@@ -2710,8 +2704,9 @@ export default class DrawerBase {
      * @returns {Number} The last angle that was not 0 or null.
      */
     getLastAngle(vertexId) {
-        while (vertexId) {
-            let vertex = this.graph.vertices[vertexId];
+        let vertex = this.graph.vertices[vertexId];
+
+        while (vertex !== null) {
             if (vertex.value.rings.length > 0) {
                 // Angles from rings aren't useful to us...
                 return 0;
@@ -2720,7 +2715,7 @@ export default class DrawerBase {
                 return vertex.angle;
             }
 
-            vertexId = vertex.parentVertexId;
+            vertex = vertex.parent;
         }
 
         return 0;
@@ -2754,7 +2749,7 @@ export default class DrawerBase {
 
                     // Switch if the bond is a branch bond and previous vertex is the first
                     // TODO: Why is it different with the first vertex?
-                    if (previousVertex.parentVertexId === null && vertex.value.branchBond) {
+                    if (previousVertex.parent === null && vertex.value.branchBond) {
                         if (this.doubleBondConfig === '/') {
                             this.doubleBondConfig = '\\';
                         }
@@ -2779,7 +2774,7 @@ export default class DrawerBase {
                 dummy.rotate(MathHelper.toRad(-60));
 
                 vertex.previousPosition = dummy;
-                vertex.setPosition(this.opts.bondLength, 0);
+                vertex.position = new Vector2(this.opts.bondLength, 0);
                 vertex.angle = MathHelper.toRad(-60);
 
                 // Do not position the vertex if it belongs to a bridged ring that is positioned using a layout algorithm.
@@ -2793,8 +2788,7 @@ export default class DrawerBase {
                 let pos = new Vector2(0.0, 0.0);
 
                 if (previousVertex.value.bridgedRing === null && previousVertex.value.rings.length > 1) {
-                    for (let i = 0; i < neighbours.length; i++) {
-                        let neighbour = this.graph.vertices[neighbours[i]];
+                    for (const neighbour of neighbours) {
                         if (previousVertex.value.rings.every(rid => neighbour.value.rings.includes(rid))) {
                             // The previous vertex's rings are a subset of neighbour's rings.
                             joinedVertex = neighbour;
@@ -2804,9 +2798,7 @@ export default class DrawerBase {
                 }
 
                 if (joinedVertex === null) {
-                    for (let i = 0; i < neighbours.length; i++) {
-                        let v = this.graph.vertices[neighbours[i]];
-
+                    for (const v of neighbours) {
                         if (v.positioned && this.areVerticesInSameRing(v, previousVertex)) {
                             pos.add(Vector2.subtract(v.position, previousVertex.position));
                         }
@@ -2842,8 +2834,8 @@ export default class DrawerBase {
                     pos = joinedVertex.position.clone().rotateAround(Math.PI, previousVertex.position);
                 }
 
+                vertex.position = pos;
                 vertex.previousPosition = previousVertex.position;
-                vertex.setPositionFromVector(pos);
                 vertex.positioned = true;
             }
             else {
@@ -2854,7 +2846,7 @@ export default class DrawerBase {
                 v.rotate(angle);
                 v.add(previousVertex.position);
 
-                vertex.setPositionFromVector(v);
+                vertex.position = v;
                 vertex.previousPosition = previousVertex.position;
                 vertex.positioned = true;
             }
@@ -2897,25 +2889,12 @@ export default class DrawerBase {
         }
         else {
             // Draw the non-ring vertices connected to this one
-            let tmpNeighbours = vertex.getNeighbours();
-            let neighbours = [];
-
-            // Remove neighbours that are not drawn
-            for (let i = 0; i < tmpNeighbours.length; i++) {
-                if (this.graph.vertices[tmpNeighbours[i]].value.isDrawn) {
-                    neighbours.push(tmpNeighbours[i]);
-                }
-            }
-
-            // Remove the previous vertex (which has already been drawn)
-            if (previousVertex) {
-                neighbours = neighbours.filter(nid => nid !== previousVertex.id);
-            }
-
+            // Don't include the previous vertex (which has already been drawn)
+            const neighbours = vertex.neighbours.filter(n => n !== previousVertex && n.value.isDrawn);
             let previousAngle = vertex.getAngle();
 
             if (neighbours.length === 1) {
-                let nextVertex = this.graph.vertices[neighbours[0]];
+                let nextVertex = neighbours[0];
 
                 let prevEdge = previousVertex ? this.graph.getEdge(vertex.id, previousVertex.id) : null;
                 let nextEdge = this.graph.getEdge(vertex.id, nextVertex.id);
@@ -2993,27 +2972,16 @@ export default class DrawerBase {
             }
             else if (neighbours.length === 2) {
                 // If the previous vertex comes out of a ring, it doesn't have an angle set
-                let a = vertex.angle;
-                if (!a) {
-                    a = 1.0472;
-                }
+                const a = vertex.angle || Math.PI / 3;
+                const l = neighbours[0];
+                const r = neighbours[1];
 
                 // Check for the longer subtree - always go with cis for the longer subtree
-                let subTreeDepthA = this.graph.getTreeDepth(neighbours[0], vertex.id);
-                let subTreeDepthB = this.graph.getTreeDepth(neighbours[1], vertex.id);
-
-                let l = this.graph.vertices[neighbours[0]];
-                let r = this.graph.vertices[neighbours[1]];
-
-                l.value.subtreeDepth = subTreeDepthA;
-                r.value.subtreeDepth = subTreeDepthB;
-
                 // Also get the subtree for the previous direction (this is important when
                 // the previous vertex is the shortest path)
-                let subTreeDepthC = this.graph.getTreeDepth(previousVertex ? previousVertex.id : null, vertex.id);
-                if (previousVertex) {
-                    previousVertex.value.subtreeDepth = subTreeDepthC;
-                }
+                const subTreeDepthA = this.graph.getTreeDepth(l.id, vertex.id);
+                const subTreeDepthB = this.graph.getTreeDepth(r.id, vertex.id);
+                const subTreeDepthC = previousVertex ? this.graph.getTreeDepth(previousVertex.id, vertex.id) : 0;
 
                 let cis = 0;
                 let trans = 1;
@@ -3032,8 +3000,8 @@ export default class DrawerBase {
                     trans = 0;
                 }
 
-                let cisVertex = this.graph.vertices[neighbours[cis]];
-                let transVertex = this.graph.vertices[neighbours[trans]];
+                let cisVertex   = neighbours[cis];
+                let transVertex = neighbours[trans];
 
                 // If the origin tree (from the previous vertex) is the shortest, make them the main chain
                 let prevShortest = (subTreeDepthC < subTreeDepthA && subTreeDepthC < subTreeDepthB);
@@ -3058,45 +3026,43 @@ export default class DrawerBase {
                 this.createNextBond(cisVertex,   vertex, previousAngle + cisVertex.angle,   prevShortest);
             }
             else if (neighbours.length > 0) {
-                // Create vertices for all drawn neighbors...
-                const vertices = neighbours.map((neighbour) => {
-                    let newvertex    = this.graph.vertices[neighbour];
-                    let subtreedepth = this.graph.getTreeDepth(neighbour, vertex.id);
-                    newvertex.value.subtreeDepth = subtreedepth;
-                    return newvertex;
-                });
+                // Calculate "weights" for all drawn neighbors...
+                for (const neighbour of neighbours) {
+                    const depth = this.graph.getTreeDepth(neighbour.id, vertex.id);
+                    neighbour.value.subtreeDepth = depth;
+                }
 
                 // This puts all the longest subtrees on the far side...
                 // TODO: Maybe try to balance this better?
-                vertices.sort((a, b) => (b.value.subtreeDepth - a.value.subtreeDepth));
+                neighbours.sort((a, b) => (b.value.subtreeDepth - a.value.subtreeDepth));
 
                 if (neighbours.length === 3
                     && previousVertex
-                    && previousVertex.parentVertexId !== null
+                    && previousVertex.parent !== null
                     && previousVertex.value.rings.length < 1
-                    && vertices[2].value.rings.length < 1
-                    && vertices[1].value.rings.length < 1
-                    && vertices[0].value.rings.length < 1
-                    && vertices[2].value.subtreeDepth === 1
-                    && vertices[1].value.subtreeDepth === 1
-                    && vertices[0].value.subtreeDepth > 1
+                    && neighbours[2].value.rings.length < 1
+                    && neighbours[1].value.rings.length < 1
+                    && neighbours[0].value.rings.length < 1
+                    && neighbours[2].value.subtreeDepth === 1
+                    && neighbours[1].value.subtreeDepth === 1
+                    && neighbours[0].value.subtreeDepth > 1
                 ) {
                     // Special logic for adding pinched pairs...
                     // For example: CCS(=O)(=O)CC(F)(F)NC
                     if (vertex.angle >= 0) {
-                        vertices[0].angle = -1.0472;
-                        vertices[1].angle = MathHelper.toRad(30);
-                        vertices[2].angle = MathHelper.toRad(90);
+                        neighbours[0].angle = -1.0472;
+                        neighbours[1].angle = MathHelper.toRad(30);
+                        neighbours[2].angle = MathHelper.toRad(90);
                     }
                     else {
-                        vertices[0].angle = +1.0472;
-                        vertices[1].angle = -MathHelper.toRad(30);
-                        vertices[2].angle = -MathHelper.toRad(90);
+                        neighbours[0].angle = +1.0472;
+                        neighbours[1].angle = -MathHelper.toRad(30);
+                        neighbours[2].angle = -MathHelper.toRad(90);
                     }
 
-                    this.createNextBond(vertices[0], vertex, previousAngle + vertices[0].angle);
-                    this.createNextBond(vertices[1], vertex, previousAngle + vertices[1].angle);
-                    this.createNextBond(vertices[2], vertex, previousAngle + vertices[2].angle);
+                    this.createNextBond(neighbours[0], vertex, previousAngle + neighbours[0].angle);
+                    this.createNextBond(neighbours[1], vertex, previousAngle + neighbours[1].angle);
+                    this.createNextBond(neighbours[2], vertex, previousAngle + neighbours[2].angle);
                 }
                 else {
                     // Divide the remaining space evenly among all neighbors...
@@ -3105,11 +3071,11 @@ export default class DrawerBase {
                     let a = angleDelta; // Current angle
                     let i = 0;          // Current index
 
-                    // We don't set vertices[x].angle here because these angles aren't useful
+                    // We don't set neighbours[x].angle here because these angles aren't useful
                     // when alternating between cis and trans in the main chain.
                     if (neighbours.length % 2 !== 0) {
                         // If there are an even number, the longest neighbor goes directly across.
-                        this.createNextBond(vertices[0], vertex, previousAngle);
+                        this.createNextBond(neighbours[0], vertex, previousAngle);
                         i = 1;
                     }
                     else {
@@ -3118,8 +3084,8 @@ export default class DrawerBase {
                     }
 
                     while (i < neighbours.length) {
-                        this.createNextBond(vertices[i + 0], vertex, previousAngle + a);
-                        this.createNextBond(vertices[i + 1], vertex, previousAngle - a);
+                        this.createNextBond(neighbours[i + 0], vertex, previousAngle + a);
+                        this.createNextBond(neighbours[i + 1], vertex, previousAngle - a);
                         a += angleDelta;
                         i += 2;
                     }
@@ -3135,14 +3101,10 @@ export default class DrawerBase {
      * @returns {(Number|null)} The id of a vertex sharing the edge that is the common bond of two rings with the vertex provided or null, if none.
      */
     getCommonRingbondNeighbour(vertex) {
-        let neighbours = vertex.neighbours;
-
-        for (let i = 0; i < neighbours.length; i++) {
-            let neighbour = this.graph.vertices[neighbours[i]];
-
+        for (const neighbour of vertex.neighbours) {
             if (vertex.value.rings.every(rid => neighbour.value.rings.includes(rid))) {
                 // This vertex's rings are a subset of neighbour's rings.
-                return neighbour;
+                return neighbour.id;
             }
         }
 
@@ -3204,7 +3166,7 @@ export default class DrawerBase {
 
         // Do not rotate edges that have a further single bond to each side - do that!
         // If the bond is terminal, it doesn't make sense to rotate it
-        // if (vertexA.getNeighbourCount() + vertexB.getNeighbourCount() < 5) {
+        // if (vertexA.neighbours.length + vertexB.neighbours.length < 5) {
         //   return false;
         // }
 
@@ -3301,10 +3263,8 @@ export default class DrawerBase {
     getNonRingNeighbours(vertexId) {
         let nrneighbours = [];
         let vertex = this.graph.vertices[vertexId];
-        let neighbours = vertex.neighbours;
 
-        for (let i = 0; i < neighbours.length; i++) {
-            let neighbour = this.graph.vertices[neighbours[i]];
+        for (const neighbour of vertex.neighbours) {
             let intersects = vertex.value.rings.some(rid => neighbour.value.rings.includes(rid));
 
             if (!intersects && neighbour.value.isBridge == false) {
@@ -3371,11 +3331,9 @@ export default class DrawerBase {
             let memberId = ring.members[i];
             let vertex = this.graph.vertices[memberId];
 
-            for (let j = 0; j < vertex.neighbours.length; j++) {
-                let neighbourId = vertex.neighbours[j];
-
-                if (!members.has(neighbourId)) {
-                    externalConnections.add(`${memberId}:${neighbourId}`);
+            for (const neighbour of vertex.neighbours) {
+                if (!members.has(neighbour.id)) {
+                    externalConnections.add(`${memberId}:${neighbour.id}`);
                 }
             }
         }
@@ -3415,7 +3373,7 @@ export default class DrawerBase {
 
             let vertexA = this.graph.vertices[a];
             let vertexB = this.graph.vertices[b];
-            let neighboursB = vertexB.getNeighbours(a);
+            let neighboursB = vertexB.neighbours.filter(n => n !== vertexA);
 
             // We only handle a very specific shape here:
             // after removing the pivot bond to vertexA, vertexB must connect to exactly two atoms.
@@ -3424,8 +3382,8 @@ export default class DrawerBase {
                 continue;
             }
 
-            let neighbourA = this.graph.vertices[neighboursB[0]];
-            let neighbourB = this.graph.vertices[neighboursB[1]];
+            const neighbourA = neighboursB[0];
+            const neighbourB = neighboursB[1];
 
             // Both neighbours must belong to exactly one ring.
             // If either atom is in no ring or in multiple rings, this is not the clean rigid-ring case.
@@ -3531,8 +3489,7 @@ export default class DrawerBase {
             // Priority: non-stereocenter > not in same ring > visible > heteroatom > shortest subtree
             // Note that the sort order is reversed, so higher scores get priority.
             const wedgeOrder = order.map((o) => {
-                const nid       = neighbours[o];
-                const neighbour = this.graph.vertices[nid];
+                const neighbour = neighbours[o];
 
                 let rank = 0;
                 rank -= neighbour.value.isStereoCenter ? 1000000 : 0;
@@ -3540,16 +3497,17 @@ export default class DrawerBase {
                 rank += neighbour.value.isDrawn ? 10000 : 0;
                 // rank += neighbour.isTerminal() ? 1000 : 0;
                 rank += neighbour.value.element !== 'C' ? 100 : 0;
-                rank -= this.graph.getTreeDepth(nid, vertex.id);
+                rank -= this.graph.getTreeDepth(neighbour.id, vertex.id);
 
-                return [rank, nid];
+                return [rank, neighbour.id];
             }).sort((a, b) => {
                 return b[0] - a[0];
             });
 
             // Set the wedge direction.
             const wedgeId = wedgeOrder[0][1];
-            const wedge = this._computeWedgeDirection(vertex, wedgeId, order, neighbours, rs);
+            const wedgeTarget = this.graph.vertices[wedgeId];
+            const wedge = this._computeWedgeDirection(vertex, wedgeTarget, order, neighbours, rs);
             this.graph.getEdge(vertex.id, wedgeId).wedge = wedge;
             this.graph.vertices[wedgeId].value.isDrawn = true;
         }
@@ -3564,19 +3522,19 @@ export default class DrawerBase {
      * parity of the wedged atom, this gives the correct solid/dashed assignment.
      *
      * @param {Vertex} vertex The stereocenter vertex.
-     * @param {Number} wedgeTargetId The vertex id of the neighbor being wedged.
+     * @param {Vertex} wedgeTarget The neighbor vertex being wedged.
      * @param {number[] | Uint8Array} order CIP priority order (index→original neighbor index).
-     * @param {Number[]} neighbours The neighbor vertex ids.
+     * @param {Vertex[]} neighbours The neighbor vertices.
      * @param {String} rs 'R' or 'S' designation.
      * @returns {String} 'up' (solid wedge) or 'down' (dashed wedge).
      */
-    _computeWedgeDirection(vertex, wedgeTargetId, order, neighbours, rs) {
+    _computeWedgeDirection(vertex, wedgeTarget, order, neighbours, rs) {
         let nNeighbours = neighbours.length;
 
         // Find CIP rank of the wedged neighbor
         let wedgeCipRank = 0;
         for (let j = 0; j < nNeighbours; j++) {
-            if (neighbours[order[j]] === wedgeTargetId) {
+            if (neighbours[order[j]] === wedgeTarget) {
                 wedgeCipRank = j;
                 break;
             }
@@ -3585,15 +3543,15 @@ export default class DrawerBase {
         // Collect 2D positions of the other neighbors in CIP order
         let others = [];
         for (let j = 0; j < nNeighbours; j++) {
-            if (neighbours[order[j]] !== wedgeTargetId) {
-                others.push(this.graph.vertices[neighbours[order[j]]].position);
+            if (neighbours[order[j]] !== wedgeTarget) {
+                others.push(neighbours[order[j]].position);
             }
         }
 
         // For 3-neighbor stereocenters (implicit H), synthesize the H position.
         // H is lowest CIP priority and sits roughly opposite the other 3 ligands.
         if (others.length === 2) {
-            let wedgePos = this.graph.vertices[wedgeTargetId].position;
+            let wedgePos = wedgeTarget.position;
             let cx = (wedgePos.x + others[0].x + others[1].x) / 3;
             let cy = (wedgePos.y + others[0].y + others[1].y) / 3;
             others.push({
@@ -3623,16 +3581,11 @@ export default class DrawerBase {
     initPseudoElements() {
         for (let i = 0; i < this.graph.vertices.length; i++) {
             const vertex = this.graph.vertices[i];
-            const neighbourIds = vertex.neighbours;
-            let neighbours = Array(neighbourIds.length);
-
-            for (let j = 0; j < neighbourIds.length; j++) {
-                neighbours[j] = this.graph.vertices[neighbourIds[j]];
-            }
+            const neighbours = vertex.neighbours;
 
             // Ignore atoms that have less than 3 neighbours, except if
             // the vertex is connected to a ring and has two neighbours
-            if (vertex.getNeighbourCount() < 3 || vertex.value.rings.length > 0) {
+            if (neighbours.length < 3 || vertex.value.rings.length > 0) {
                 continue;
             }
 
@@ -3658,10 +3611,9 @@ export default class DrawerBase {
             let heteroAtomCount = 0;
             let ctn = 0;
 
-            for (let j = 0; j < neighbours.length; j++) {
-                let neighbour = neighbours[j];
+            for (const neighbour of neighbours) {
                 let neighbouringElement = neighbour.value.element;
-                let neighbourCount = neighbour.getNeighbourCount();
+                let neighbourCount = neighbour.neighbours.length;
 
                 if (neighbouringElement !== 'C' && neighbouringElement !== 'H' && neighbourCount === 1) {
                     heteroAtomCount++;
@@ -3679,18 +3631,14 @@ export default class DrawerBase {
             // Get the previous atom (the one which is not terminal)
             let previous = null;
 
-            for (let j = 0; j < neighbours.length; j++) {
-                let neighbour = neighbours[j];
-
-                if (neighbour.getNeighbourCount() > 1) {
+            for (const neighbour of neighbours) {
+                if (neighbour.neighbours.length > 1) {
                     previous = neighbour;
                 }
             }
 
-            for (let j = 0; j < neighbours.length; j++) {
-                let neighbour = neighbours[j];
-
-                if (neighbour.getNeighbourCount() > 1) {
+            for (const neighbour of neighbours) {
+                if (neighbour.neighbours.length > 1) {
                     continue;
                 }
 
@@ -3718,12 +3666,7 @@ export default class DrawerBase {
         continue;
       }
 
-      const neighbourIds = vertex.neighbours;
-      let neighbours = Array(neighbourIds.length);
-
-      for (let j = 0; j < neighbourIds.length; j++) {
-        neighbours[j] = this.graph.vertices[neighbourIds[j]];
-      }
+      const neighbours = vertex.neighbours;
 
       for (let j = 0; j < neighbours.length; j++) {
         let neighbour = neighbours[j].value;
