@@ -7,6 +7,10 @@ export type Theme = {
     [key: string]: string
 };
 
+export type ThemeMap = {
+    [key: string]: Theme
+};
+
 export type AllMoleculeOptions = {
     // Image Size Control
     width:   number
@@ -58,7 +62,7 @@ export type AllMoleculeOptions = {
     }
 
     // Color Scheme Control
-    themes: {[key: string]: Theme}
+    themes: ThemeMap
 };
 
 export type AllReactionOptions = {

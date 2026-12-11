@@ -18,7 +18,7 @@ export default class Drawer {
      * @param options - An object containing custom values for different options. It is merged with the default options.
      */
     // TODO: Change this to MoleculeOptions once we have the full type.
-    constructor(options: object) {
+    constructor(options: object = {}) {
         this.svgDrawer = new SvgDrawer(options);
     }
 
