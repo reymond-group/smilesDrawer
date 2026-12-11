@@ -1828,8 +1828,6 @@ export default class DrawerBase {
         let edge = this.graph.edges[edgeId];
         let vertexA = this.graph.vertices[edge.sourceId];
         let vertexB = this.graph.vertices[edge.targetId];
-        let elementA = vertexA.value.element;
-        let elementB = vertexB.value.element;
 
         if ((!vertexA.value.isDrawn || !vertexB.value.isDrawn) && this.opts.atomVisualization === 'default') {
             return;
@@ -1860,6 +1858,8 @@ export default class DrawerBase {
             ? this.getLargestOrAromaticCommonRing(vertexA, vertexB)
             : null;
 
+        let color = this.canvasWrapper.getBondColor(vertexA, vertexB);
+
         if (edge.bondType === '=' || this.getRingbondType(vertexA, vertexB) === '=' || (aromaticRing && !this.isRingRegularPolygon(aromaticRing))) {
             // Always draw double bonds inside the ring
             let inRing = this.areVerticesInSameRing(vertexA, vertexB);
@@ -1879,34 +1879,34 @@ export default class DrawerBase {
                 let line = null;
 
                 if (center.sameSideAs(vertexA.position, vertexB.position, Vector2.add(a, normals[0]))) {
-                    line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
+                    line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]));
                 }
                 else {
-                    line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
+                    line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]));
                 }
 
                 line.shorten(this.opts.bondLength - this.opts.shortBondLength * this.opts.bondLength);
 
                 // The shortened edge
                 if (edge.isPartOfAromaticRing) {
-                    this.canvasWrapper.drawLine(line, true);
+                    this.canvasWrapper.drawLine(line, color, true);
                 }
                 else {
-                    this.canvasWrapper.drawLine(line);
+                    this.canvasWrapper.drawLine(line, color);
                 }
 
                 // The normal edge
-                this.canvasWrapper.drawLine(new Line(a, b, elementA, elementB));
+                this.canvasWrapper.drawLine(new Line(a, b), color);
             }
             else if (edge.center || (vertexA.isTerminal() && vertexB.isTerminal())) {
                 normals[0].multiply(this.opts.halfBondSpacing);
                 normals[1].multiply(this.opts.halfBondSpacing);
 
-                let lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
-                let lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
+                let lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]));
+                let lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]));
 
-                this.canvasWrapper.drawLine(lineA);
-                this.canvasWrapper.drawLine(lineB);
+                this.canvasWrapper.drawLine(lineA, color);
+                this.canvasWrapper.drawLine(lineB, color);
             }
             else if ((s.anCount == 0 && s.bnCount > 1) || (s.bnCount == 0 && s.anCount > 1)) {
                 // Both lines are the same length here
@@ -1914,80 +1914,78 @@ export default class DrawerBase {
                 normals[0].multiply(this.opts.halfBondSpacing);
                 normals[1].multiply(this.opts.halfBondSpacing);
 
-                let lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
-                let lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
+                let lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]));
+                let lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]));
 
-                this.canvasWrapper.drawLine(lineA);
-                this.canvasWrapper.drawLine(lineB);
+                this.canvasWrapper.drawLine(lineA, color);
+                this.canvasWrapper.drawLine(lineB, color);
             }
             else if (s.sideCount[0] > s.sideCount[1]) {
                 normals[0].multiply(this.opts.bondSpacing);
                 normals[1].multiply(this.opts.bondSpacing);
 
-                let line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
+                let line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]));
 
                 line.shorten(this.opts.bondLength - this.opts.shortBondLength * this.opts.bondLength);
-                this.canvasWrapper.drawLine(line);
-                this.canvasWrapper.drawLine(new Line(a, b, elementA, elementB));
+                this.canvasWrapper.drawLine(line, color);
+                this.canvasWrapper.drawLine(new Line(a, b), color);
             }
             else if (s.sideCount[0] < s.sideCount[1]) {
                 normals[0].multiply(this.opts.bondSpacing);
                 normals[1].multiply(this.opts.bondSpacing);
 
-                let line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
+                let line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]));
 
                 line.shorten(this.opts.bondLength - this.opts.shortBondLength * this.opts.bondLength);
-                this.canvasWrapper.drawLine(line);
-                this.canvasWrapper.drawLine(new Line(a, b, elementA, elementB));
+                this.canvasWrapper.drawLine(line, color);
+                this.canvasWrapper.drawLine(new Line(a, b), color);
             }
             else if (s.totalSideCount[0] > s.totalSideCount[1]) {
                 normals[0].multiply(this.opts.bondSpacing);
                 normals[1].multiply(this.opts.bondSpacing);
 
-                let line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
+                let line = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]));
 
                 line.shorten(this.opts.bondLength - this.opts.shortBondLength * this.opts.bondLength);
-                this.canvasWrapper.drawLine(line);
-                this.canvasWrapper.drawLine(new Line(a, b, elementA, elementB));
+                this.canvasWrapper.drawLine(line, color);
+                this.canvasWrapper.drawLine(new Line(a, b), color);
             }
             else if (s.totalSideCount[0] <= s.totalSideCount[1]) {
                 normals[0].multiply(this.opts.bondSpacing);
                 normals[1].multiply(this.opts.bondSpacing);
 
-                let line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
+                let line = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]));
 
                 line.shorten(this.opts.bondLength - this.opts.shortBondLength * this.opts.bondLength);
-                this.canvasWrapper.drawLine(line);
-                this.canvasWrapper.drawLine(new Line(a, b, elementA, elementB));
+                this.canvasWrapper.drawLine(line, color);
+                this.canvasWrapper.drawLine(new Line(a, b), color);
             }
         }
         else if (edge.bondType === '#') {
             normals[0].multiply(this.opts.bondSpacing / 1.5);
             normals[1].multiply(this.opts.bondSpacing / 1.5);
 
-            let lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]), elementA, elementB);
-            let lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]), elementA, elementB);
+            let lineA = new Line(Vector2.add(a, normals[0]), Vector2.add(b, normals[0]));
+            let lineB = new Line(Vector2.add(a, normals[1]), Vector2.add(b, normals[1]));
 
-            this.canvasWrapper.drawLine(lineA);
-            this.canvasWrapper.drawLine(lineB);
-
-            this.canvasWrapper.drawLine(new Line(a, b, elementA, elementB));
+            this.canvasWrapper.drawLine(lineA, color);
+            this.canvasWrapper.drawLine(lineB, color);
+            this.canvasWrapper.drawLine(new Line(a, b), color);
         }
         else if (edge.bondType === '.') {
             // TODO: Something... maybe... version 2?
         }
         else {
-            let isChiralCenterA = vertexA.value.isStereoCenter;
-            let isChiralCenterB = vertexB.value.isStereoCenter;
+            let line = vertexA.value.isStereoCenter ? new Line(a, b) : new Line(b, a);
 
             if (edge.wedge === 'up') {
-                this.canvasWrapper.drawWedge(new Line(a, b, elementA, elementB, isChiralCenterA, isChiralCenterB));
+                this.canvasWrapper.drawWedge(line, color);
             }
             else if (edge.wedge === 'down') {
-                this.canvasWrapper.drawDashedWedge(new Line(a, b, elementA, elementB, isChiralCenterA, isChiralCenterB));
+                this.canvasWrapper.drawDashedWedge(line, color);
             }
             else {
-                this.canvasWrapper.drawLine(new Line(a, b, elementA, elementB, isChiralCenterA, isChiralCenterB));
+                this.canvasWrapper.drawLine(line, color);
             }
         }
 
