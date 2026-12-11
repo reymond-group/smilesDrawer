@@ -391,7 +391,7 @@ export default class SvgDrawer {
 
         for (const vertex of graph.vertices) {
             for (const highlight of preprocessor.highlight_atoms) {
-                if (vertex.value.class === highlight[0]) {
+                if (vertex.value.bracket && vertex.value.bracket.class === highlight[0]) {
                     svgWrapper.drawAtomHighlight(vertex.position.x, vertex.position.y, highlight[1]);
                 }
             }
@@ -414,47 +414,41 @@ export default class SvgDrawer {
             const atom            = vertex.value;
             const element         = atom.element;
             const hydrogens       = atom.countImplicitHydrogens();
+            const charge          = atom.bracket ? atom.bracket.charge  : 0;
+            const isotope         = atom.bracket ? atom.bracket.isotope : 0;
             const showCarbonsMode = DrawerBase.getEffectiveShowCarbonsMode(opts);
-
-            let charge     = 0;
-            let isotope    = 0;
-            let isTerminal = (showCarbonsMode === 'terminal' || element !== 'C' || atom.hasAttachedPseudoElements) ? vertex.isTerminal() : false;
-            let isCarbon   = atom.element === 'C';
-            let dir        = vertex.getTextDirection(graph.vertices, atom.hasAttachedPseudoElements);
+            let   isExplicit      = element !== 'C' || atom.hasAttachedPseudoElements;
 
             if (element === 'C') {
-                const isRingCarbon = atom.rings && atom.rings.length > 0;
                 if (showCarbonsMode === 'none') {
-                    isCarbon = true;
-                    isTerminal = false;
+                    // NOTE: This would hide carbons with attached pseudo-elements!
+                    // It's probably better to do nothing...
+                    // isExplicit = false;
+                }
+                else if (showCarbonsMode === 'terminal') {
+                    isExplicit ||= vertex.isTerminal();
+                }
+                else if (showCarbonsMode === 'acyclic') {
+                    isExplicit ||= atom.rings.length === 0;
                 }
                 else if (showCarbonsMode === 'all') {
-                    isCarbon = false;
-                    isTerminal = true;
+                    isExplicit = true;
                 }
-                else if (showCarbonsMode === 'acyclic' && !isRingCarbon) {
-                    isCarbon = false;
-                    isTerminal = true;
-                }
-            }
-
-            if (atom.bracket) {
-                charge = atom.bracket.charge;
-                isotope = atom.bracket.isotope;
             }
 
             // If the molecule has less than 3 elements, always write the "C" for carbon
             // Likewise, if the carbon has a charge or an isotope, always draw it
             if (charge || isotope || graph.vertices.length < 3) {
-                isCarbon = false;
+                isExplicit = true;
             }
 
             if (opts.atomVisualization === 'allballs') {
                 svgWrapper.drawBall(vertex.position.x, vertex.position.y, element);
             }
-            else if ((atom.isDrawn && (!isCarbon || atom.drawExplicit || isTerminal || atom.hasAttachedPseudoElements)) || graph.vertices.length === 1) {
+            else if (atom.isDrawn && (isExplicit || atom.drawExplicit)) {
                 if (opts.atomVisualization === 'default') {
                     const attachedPseudoElements = atom.getAttachedPseudoElements();
+                    let dir = vertex.getTextDirection(graph.vertices, atom.hasAttachedPseudoElements);
 
                     // Draw to the right if the whole molecule is concatenated into one string
                     if (atom.hasAttachedPseudoElements && graph.vertices.length === Object.keys(attachedPseudoElements).length + 1) {
@@ -462,7 +456,7 @@ export default class SvgDrawer {
                     }
 
                     svgWrapper.drawText(vertex.position.x, vertex.position.y,
-                        element, hydrogens, dir, isTerminal, charge, isotope, graph.vertices.length, attachedPseudoElements);
+                        element, hydrogens, dir, vertex.isTerminal(), charge, isotope, graph.vertices.length, attachedPseudoElements);
                 }
                 else if (opts.atomVisualization === 'balls') {
                     svgWrapper.drawBall(vertex.position.x, vertex.position.y, element);
