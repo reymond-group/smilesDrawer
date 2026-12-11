@@ -247,6 +247,26 @@ export default class CanvasWrapper {
         ctx.restore();
     }
 
+    getBondColor(vertexA, vertexB) {
+        const colorA = this.themeManager.getColor(vertexA.value.element);
+        const colorB = this.themeManager.getColor(vertexB.value.element);
+
+        if (colorA === colorB) {
+            return colorA;
+        }
+
+        const gradient = this.ctx.createLinearGradient(
+            vertexA.position.x + this.offsetX,
+            vertexA.position.y + this.offsetY,
+            vertexB.position.x + this.offsetX,
+            vertexB.position.y + this.offsetY,
+        );
+
+        gradient.addColorStop(0.2, colorA);
+        gradient.addColorStop(0.8, colorB);
+        return gradient;
+    }
+
     /**
      * Draw a line to a canvas.
      *
@@ -254,22 +274,14 @@ export default class CanvasWrapper {
      * @param {Boolean} [dashed=false] Whether or not the line is dashed.
      * @param {Number} [alpha=1.0] The alpha value of the color.
      */
-    drawLine(line, dashed = false, alpha = 1.0) {
+    drawLine(line, color, dashed = false, alpha = 1.0) {
         let ctx = this.ctx;
-        let offsetX = this.offsetX;
-        let offsetY = this.offsetY;
 
         // Add a shadow behind the line
+        line = line.clone().translate(this.offsetX, this.offsetY);
         let shortLine = line.clone().shorten(4.0);
-
-        let l = shortLine.getLeftVector().clone();
-        let r = shortLine.getRightVector().clone();
-
-        l.x += offsetX;
-        l.y += offsetY;
-
-        r.x += offsetX;
-        r.y += offsetY;
+        let l = shortLine.from;
+        let r = shortLine.to;
 
         // Draw the "shadow"
         if (!dashed) {
@@ -286,14 +298,8 @@ export default class CanvasWrapper {
             ctx.restore();
         }
 
-        l = line.getLeftVector().clone();
-        r = line.getRightVector().clone();
-
-        l.x += offsetX;
-        l.y += offsetY;
-
-        r.x += offsetX;
-        r.y += offsetY;
+        l = line.from;
+        r = line.to;
 
         ctx.save();
         ctx.beginPath();
@@ -301,12 +307,6 @@ export default class CanvasWrapper {
         ctx.lineTo(r.x, r.y);
         ctx.lineCap = 'round';
         ctx.lineWidth = this.opts.bondThickness;
-
-        let gradient = this.ctx.createLinearGradient(l.x, l.y, r.x, r.y);
-        gradient.addColorStop(0.4, this.themeManager.getColor(line.getLeftElement())
-        || this.themeManager.getColor('C'));
-        gradient.addColorStop(0.6, this.themeManager.getColor(line.getRightElement())
-        || this.themeManager.getColor('C'));
 
         if (dashed) {
             ctx.setLineDash([1, 1.5]);
@@ -317,8 +317,7 @@ export default class CanvasWrapper {
             ctx.globalAlpha = alpha;
         }
 
-        ctx.strokeStyle = gradient;
-
+        ctx.strokeStyle = color;
         ctx.stroke();
         ctx.restore();
     }
@@ -329,57 +328,27 @@ export default class CanvasWrapper {
      * @param {Line} line A line.
      * @param {Number} _width The wedge width (UNUSED).
      */
-    drawWedge(line, _width = 1.0) {
+    drawWedge(line, color, _width = 1.0) {
         if (isNaN(line.from.x) || isNaN(line.from.y) || isNaN(line.to.x) || isNaN(line.to.y)) {
             return;
         }
 
         let ctx = this.ctx;
-        let offsetX = this.offsetX;
-        let offsetY = this.offsetY;
 
-        // Add a shadow behind the line
-        let shortLine = line.clone().shorten(5.0);
-
-        let l = shortLine.getLeftVector().clone();
-        let r = shortLine.getRightVector().clone();
-
-        l.x += offsetX;
-        l.y += offsetY;
-
-        r.x += offsetX;
-        r.y += offsetY;
-
-        l = line.getLeftVector().clone();
-        r = line.getRightVector().clone();
-
-        l.x += offsetX;
-        l.y += offsetY;
-
-        r.x += offsetX;
-        r.y += offsetY;
+        line = line.clone().translate(this.offsetX, this.offsetY);
+        let start = line.from;
+        let end   = line.to;
 
         ctx.save();
 
-        let normals = Vector2.normals(l, r);
-
+        let normals = Vector2.normals(start, end);
         normals[0].normalize();
         normals[1].normalize();
 
-        let isRightChiralCenter = line.getRightChiral();
-
-        let start = l;
-        let end = r;
-
-        if (isRightChiralCenter) {
-            start = r;
-            end = l;
-        }
-
-        let t = Vector2.add(start, Vector2.multiplyScalar(normals[0], this.halfBondThickness));
-        let u = Vector2.add(end, Vector2.multiplyScalar(normals[0], 1.5 + this.halfBondThickness));
-        let v = Vector2.add(end, Vector2.multiplyScalar(normals[1], 1.5 + this.halfBondThickness));
-        let w = Vector2.add(start, Vector2.multiplyScalar(normals[1], this.halfBondThickness));
+        let t = Vector2.add(start, Vector2.multiply(normals[0], this.halfBondThickness));
+        let u = Vector2.add(end, Vector2.multiply(normals[0], 1.5 + this.halfBondThickness));
+        let v = Vector2.add(end, Vector2.multiply(normals[1], 1.5 + this.halfBondThickness));
+        let w = Vector2.add(start, Vector2.multiply(normals[1], this.halfBondThickness));
 
         ctx.beginPath();
         ctx.moveTo(t.x, t.y);
@@ -387,14 +356,7 @@ export default class CanvasWrapper {
         ctx.lineTo(v.x, v.y);
         ctx.lineTo(w.x, w.y);
 
-        let gradient = this.ctx.createRadialGradient(r.x, r.y, this.opts.bondLength, r.x, r.y, 0);
-        gradient.addColorStop(0.4, this.themeManager.getColor(line.getLeftElement())
-        || this.themeManager.getColor('C'));
-        gradient.addColorStop(0.6, this.themeManager.getColor(line.getRightElement())
-        || this.themeManager.getColor('C'));
-
-        ctx.fillStyle = gradient;
-
+        ctx.fillStyle = color;
         ctx.fill();
         ctx.restore();
     }
@@ -404,92 +366,43 @@ export default class CanvasWrapper {
      *
      * @param {Line} line A line.
      */
-    drawDashedWedge(line) {
+    drawDashedWedge(line, color) {
         if (isNaN(line.from.x) || isNaN(line.from.y) || isNaN(line.to.x) || isNaN(line.to.y)) {
             return;
         }
 
         let ctx = this.ctx;
-        let offsetX = this.offsetX;
-        let offsetY = this.offsetY;
 
-        let l = line.getLeftVector().clone();
-        let r = line.getRightVector().clone();
-
-        l.x += offsetX;
-        l.y += offsetY;
-
-        r.x += offsetX;
-        r.y += offsetY;
+        line = line.clone().translate(this.offsetX, this.offsetY);
+        let start = line.from;
+        let end   = line.to;
 
         ctx.save();
 
-        let normals = Vector2.normals(l, r);
-
+        let normals = Vector2.normals(start, end);
         normals[0].normalize();
         normals[1].normalize();
 
-        let isRightChiralCenter = line.getRightChiral();
-
-        let start;
-        let end;
-        let sStart;
-        let sEnd;
-
-        let shortLine = line.clone();
-
-        if (isRightChiralCenter) {
-            start = r;
-            end = l;
-
-            shortLine.shortenRight(1.0);
-
-            sStart = shortLine.getRightVector().clone();
-            sEnd = shortLine.getLeftVector().clone();
-        }
-        else {
-            start = l;
-            end = r;
-
-            shortLine.shortenLeft(1.0);
-
-            sStart = shortLine.getLeftVector().clone();
-            sEnd = shortLine.getRightVector().clone();
-        }
-
-        sStart.x += offsetX;
-        sStart.y += offsetY;
-        sEnd.x += offsetX;
-        sEnd.y += offsetY;
-
         let dir = Vector2.subtract(end, start).normalize();
-        ctx.strokeStyle = this.themeManager.getColor('C');
         ctx.lineCap = 'round';
         ctx.lineWidth = this.opts.bondThickness;
         ctx.beginPath();
         let length = line.getLength();
         let step = 1.25 / (length / (this.opts.bondThickness * 3.0));
 
-        let changed = false;
         for (let t = 0.0; t < 1.0; t += step) {
-            let to = Vector2.multiplyScalar(dir, t * length);
+            let to = Vector2.multiply(dir, t * length);
             let startDash = Vector2.add(start, to);
             let width = 1.5 * t;
-            let dashOffset = Vector2.multiplyScalar(normals[0], width);
-
-            if (!changed && t > 0.5) {
-                ctx.stroke();
-                ctx.beginPath();
-                ctx.strokeStyle = this.themeManager.getColor(line.getRightElement()) || this.themeManager.getColor('C');
-                changed = true;
-            }
+            let dashOffset = Vector2.multiply(normals[0], width);
 
             startDash.subtract(dashOffset);
             ctx.moveTo(startDash.x, startDash.y);
-            startDash.add(Vector2.multiplyScalar(dashOffset, 2.0));
+            startDash.add(Vector2.multiply(dashOffset, 2.0));
             ctx.lineTo(startDash.x, startDash.y);
         }
 
+        ctx.strokeStyle = color;
         ctx.stroke();
         ctx.restore();
     }

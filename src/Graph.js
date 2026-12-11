@@ -58,7 +58,6 @@ export default class Graph {
         atom.branchBond = node.branchBond;
         atom.ringbonds = node.ringbonds;
         atom.bracket = node.atom.element ? node.atom : null;
-        atom.class = node.atom.class;
 
         let vertex = new Vertex(atom);
         let parentVertex = this.vertices[parentVertexId];
@@ -72,25 +71,15 @@ export default class Graph {
         // Add the id of this node to the parent as child
         if (parentVertexId !== null) {
             vertex.setParentVertexId(parentVertexId);
-            vertex.value.addNeighbouringElement(parentVertex.value.element);
             parentVertex.addChild(vertex.id);
-            parentVertex.value.addNeighbouringElement(atom.element);
 
             // In addition create a spanningTreeChildren property, which later will
             // not contain the children added through ringbonds
             parentVertex.spanningTreeChildren.push(vertex.id);
 
             // Add edge between this node and its parent
-            let edge = new Edge(parentVertexId, vertex.id, 1);
-
-            if (isBranch) {
-                edge.setBondType(vertex.value.branchBond || '-');
-            }
-            else {
-                edge.setBondType(parentVertex.value.bondType || '-');
-            }
-
-            this.addEdge(edge);
+            const bond = isBranch ? vertex.value.branchBond : parentVertex.value.bondType;
+            const edge = this.addEdge(parentVertexId, vertex.id, bond || '-');
         }
 
         let offset = node.ringbondCount + 1;
@@ -152,18 +141,20 @@ export default class Graph {
     /**
      * Add an edge to the graph.
      *
-     * @param {Edge} edge A new edge.
-     * @returns {Number} The edge id of the new edge.
+     * @param {number} sourceId - A vertex ID.
+     * @param {number} targetId - A vertex ID.
+     * @param {string} bondType - A SMILES bond symbol (default "-").
+     * @returns {Edge} The new edge.
      */
-    addEdge(edge) {
-        let source = this.vertices[edge.sourceId];
-        let target = this.vertices[edge.targetId];
-
-        edge.id = this.edges.length;
+    addEdge(sourceId, targetId, bondType = '-') {
+        const edge = new Edge(this.edges.length, sourceId, targetId, bondType);
         this.edges.push(edge);
 
-        this.vertexIdsToEdgeId[edge.sourceId + '_' + edge.targetId] = edge.id;
-        this.vertexIdsToEdgeId[edge.targetId + '_' + edge.sourceId] = edge.id;
+        const source = this.vertices[sourceId];
+        const target = this.vertices[targetId];
+
+        this.vertexIdsToEdgeId[sourceId + '_' + targetId] = edge.id;
+        this.vertexIdsToEdgeId[targetId + '_' + sourceId] = edge.id;
         edge.isPartOfAromaticRing = source.value.isPartOfAromaticRing && target.value.isPartOfAromaticRing;
 
         source.value.bondCount += edge.weight;
@@ -172,7 +163,7 @@ export default class Graph {
         source.edges.push(edge.id);
         target.edges.push(edge.id);
 
-        return edge.id;
+        return edge;
     }
 
     /**
@@ -927,7 +918,7 @@ export default class Graph {
                         direction.normalize();
                     }
 
-                    point = direction.multiplyScalar(innerRadius).add(center.clone());
+                    point = direction.multiply(innerRadius).add(center);
                 }
                 else {
                     point.x += Math.cos(i * perimeterAngle) * innerRadius;
