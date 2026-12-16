@@ -670,7 +670,7 @@ export default class DrawerBase {
 
                         if (neighboursB.length === 1) {
                             let neighbour = neighboursB[0];
-                            let angle = neighbour.position.getRotateAwayFromAngle(vertexA.position, vertexB.position, MathHelper.toRad(120));
+                            let angle = neighbour.position.getRotateAwayFromAngle(vertexA.position, vertexB.position, 2 * Math.PI / 3);
 
                             this.rotateSubtree(neighbour.id, vertexB.id, angle, vertexB.position);
                             // If the new overlap is bigger, undo change
@@ -757,8 +757,8 @@ export default class DrawerBase {
                                 continue;
                             }
                             else {
-                                let angleA = neighbourA.position.getRotateAwayFromAngle(vertexA.position, vertexB.position, MathHelper.toRad(120));
-                                let angleB = neighbourB.position.getRotateAwayFromAngle(vertexA.position, vertexB.position, MathHelper.toRad(120));
+                                let angleA = neighbourA.position.getRotateAwayFromAngle(vertexA.position, vertexB.position, 2 * Math.PI / 3);
+                                let angleB = neighbourB.position.getRotateAwayFromAngle(vertexA.position, vertexB.position, 2 * Math.PI / 3);
 
                                 this.rotateSubtree(neighbourA.id, vertexB.id, angleA, vertexB.position);
                                 this.rotateSubtree(neighbourB.id, vertexB.id, angleB, vertexB.position);
@@ -2691,7 +2691,7 @@ export default class DrawerBase {
 
                         let vertexPreviousPosition = vertex.id === 0 ? this.graph.vertices[1].position : vertex.previousPosition;
 
-                        vertex.position.rotateAwayFrom(closestPosition, vertexPreviousPosition, MathHelper.toRad(20));
+                        vertex.position.rotateAwayFrom(closestPosition, vertexPreviousPosition, Math.PI / 9);
                     }
                 }
             }
@@ -2771,11 +2771,11 @@ export default class DrawerBase {
                 // and rotate it by 90°
 
                 let dummy = new Vector2(this.opts.bondLength, 0);
-                dummy.rotate(MathHelper.toRad(-60));
+                dummy.rotate(-Math.PI / 3);
 
                 vertex.previousPosition = dummy;
                 vertex.position = new Vector2(this.opts.bondLength, 0);
-                vertex.angle = MathHelper.toRad(-60);
+                vertex.angle = -Math.PI / 3;
 
                 // Do not position the vertex if it belongs to a bridged ring that is positioned using a layout algorithm.
                 if (vertex.value.bridgedRing === null) {
@@ -2914,7 +2914,7 @@ export default class DrawerBase {
                 }
                 else if (previousVertex && previousVertex.value.rings.length > 0) {
                     // If coming out of a ring, always draw away from the center of mass
-                    let proposedAngleA = MathHelper.toRad(60);
+                    let proposedAngleA =  Math.PI / 3;
                     let proposedAngleB = -proposedAngleA;
 
                     let proposedVectorA = new Vector2(this.opts.bondLength, 0);
@@ -2934,7 +2934,7 @@ export default class DrawerBase {
                 }
                 else {
                     let a = this.getLastAngle(vertex.id);
-                    a = (a >= 0) ? 1.0472 : -1.0472;
+                    a = (a >= 0) ? Math.PI / 3 : -Math.PI / 3;
 
                     // Handle configuration around double bonds
                     if (previousVertex && !doubleBondConfigSet) {
@@ -3050,14 +3050,14 @@ export default class DrawerBase {
                     // Special logic for adding pinched pairs...
                     // For example: CCS(=O)(=O)CC(F)(F)NC
                     if (vertex.angle >= 0) {
-                        neighbours[0].angle = -1.0472;
-                        neighbours[1].angle = MathHelper.toRad(30);
-                        neighbours[2].angle = MathHelper.toRad(90);
+                        neighbours[0].angle = -Math.PI / 3; // 60°
+                        neighbours[1].angle = +Math.PI / 6; // 30°
+                        neighbours[2].angle = +Math.PI / 2; // 90°
                     }
                     else {
-                        neighbours[0].angle = +1.0472;
-                        neighbours[1].angle = -MathHelper.toRad(30);
-                        neighbours[2].angle = -MathHelper.toRad(90);
+                        neighbours[0].angle = +Math.PI / 3; // 60°
+                        neighbours[1].angle = -Math.PI / 6; // 30°
+                        neighbours[2].angle = -Math.PI / 2; // 90°
                     }
 
                     this.createNextBond(neighbours[0], vertex, previousAngle + neighbours[0].angle);
