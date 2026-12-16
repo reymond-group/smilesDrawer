@@ -1,5 +1,6 @@
 import Line       from './Line';
 import MathHelper from './MathHelper';
+import TextHelper from './TextHelper';
 import Vector2    from './Vector2';
 
 function makeid(length) {
@@ -274,42 +275,6 @@ export default class SvgWrapper {
     }
 
     /**
-     * Create a tspan element for sub or super scripts that styles the text
-     * appropriately as one of those text types.
-     *
-     * @param {String} text the actual text
-     * @param {String} shift the type of text, either 'sub', or 'super'
-     */
-    createSubSuperScripts(text, shift) {
-        let elem = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
-        elem.setAttributeNS(null, 'baseline-shift', shift);
-        elem.appendChild(document.createTextNode(text));
-        elem.setAttributeNS(null, 'class', 'sub');
-
-        return elem;
-    }
-
-    static createUnicodeCharge(n) {
-        if (n === 1) {
-            return '⁺';
-        }
-
-        if (n === -1) {
-            return '⁻';
-        }
-
-        if (n > 1) {
-            return SvgWrapper.createUnicodeSuperscript(n) + '⁺';
-        }
-
-        if (n < -1) {
-            return SvgWrapper.createUnicodeSuperscript(n) + '⁻';
-        }
-
-        return '';
-    }
-
-    /**
      * Determine drawing dimensiosn based on vertex positions.
      *
      * @param {Vertex[]} vertices An array of vertices containing the vertices associated with the current molecule.
@@ -403,32 +368,20 @@ export default class SvgWrapper {
     }
 
     /**
+     * Draw a solid wedge.
+     *
+     * The chiral center should be the "from" point of the line.
+     *
      * @param {Line}   line  - The line object to create the wedge from.
      * @param {string} color - A CSS color or url(#gradient-id) (defaults to black).
      */
     drawWedge(line, color = '#000') {
-        let l = line.getLeftVector().clone(),
-            r = line.getRightVector().clone();
+        const normals = Vector2.units(line.from, line.to);
 
-        let normals = Vector2.normals(l, r);
-
-        normals[0].normalize();
-        normals[1].normalize();
-
-        let isRightChiralCenter = line.getRightChiral();
-
-        let start = l,
-            end = r;
-
-        if (isRightChiralCenter) {
-            start = r;
-            end = l;
-        }
-
-        let t = Vector2.add(start, Vector2.multiplyScalar(normals[0], this.halfBondThickness)),
-            u = Vector2.add(end, Vector2.multiplyScalar(normals[0], 3.0 + this.opts.fontSizeLarge / 4.0)),
-            v = Vector2.add(end, Vector2.multiplyScalar(normals[1], 3.0 + this.opts.fontSizeLarge / 4.0)),
-            w = Vector2.add(start, Vector2.multiplyScalar(normals[1], this.halfBondThickness));
+        const t = Vector2.add(line.from, Vector2.multiply(normals[0], this.halfBondThickness));
+        const u = Vector2.add(line.to,   Vector2.multiply(normals[0], 3.0 + this.opts.fontSizeLarge / 4.0));
+        const v = Vector2.add(line.to,   Vector2.multiply(normals[1], 3.0 + this.opts.fontSizeLarge / 4.0));
+        const w = Vector2.add(line.from, Vector2.multiply(normals[1], this.halfBondThickness));
 
         const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
         polygon.setAttributeNS(null, 'points', `${t.x},${t.y} ${u.x},${u.y} ${v.x},${v.y} ${w.x},${w.y}`);
@@ -453,50 +406,29 @@ export default class SvgWrapper {
     }
 
     /**
-     * Draw a dashed wedge on the canvas.
+     * Draw a dashed wedge.
+     *
+     * The chiral center should be the "from" point of the line.
      *
      * @param {Line}   line  - A line.
      * @param {string} color - A CSS color or url(#gradient-id) (defaults to black).
      */
     drawDashedWedge(line, color = '#000') {
-        if (isNaN(line.from.x) || isNaN(line.from.y) || isNaN(line.to.x) || isNaN(line.to.y)) {
-            console.error('Invalid line passed to SvgWrapper.drawDashedWedge()!', line);
-            return;
-        }
+        const normals = Vector2.units(line.from, line.to);
 
-        let l = line.getLeftVector().clone(),
-            r = line.getRightVector().clone(),
-            normals = Vector2.normals(l, r);
-
-        normals[0].normalize();
-        normals[1].normalize();
-
-        let isRightChiralCenter = line.getRightChiral(),
-            start,
-            end;
-
-        if (isRightChiralCenter) {
-            start = r;
-            end = l;
-        }
-        else {
-            start = l;
-            end = r;
-        }
-
-        let dir = Vector2.subtract(end, start).normalize(),
+        let dir = Vector2.subtract(line.to, line.from).normalize(),
             length = line.getLength(),
             step = 1.25 / (length / (this.opts.bondLength / 10.0));
 
         for (let t = 0.0; t < 1.0; t += step) {
-            let to = Vector2.multiplyScalar(dir, t * length),
-                startDash = Vector2.add(start, to),
+            let to = Vector2.multiply(dir, t * length),
+                startDash = Vector2.add(line.from, to),
                 width = this.opts.fontSizeLarge / 2.0 * t,
-                dashOffset = Vector2.multiplyScalar(normals[0], width);
+                dashOffset = Vector2.multiply(normals[0], width);
 
             startDash.subtract(dashOffset);
             let endDash = startDash.clone();
-            endDash.add(Vector2.multiplyScalar(dashOffset, 2.0));
+            endDash.add(Vector2.multiply(dashOffset, 2.0));
 
             this.drawLine(new Line(startDash, endDash), false, color);
         }
@@ -571,14 +503,11 @@ export default class SvgWrapper {
      * This is API-changing, so save it for v3.0...
      */
     drawLine(line, dashed = false, color = '#000', linecap = 'round') {
-        const l = line.getLeftVector();
-        const r = line.getRightVector();
-
         const lineElem = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        lineElem.setAttributeNS(null, 'x1', l.x);
-        lineElem.setAttributeNS(null, 'y1', l.y);
-        lineElem.setAttributeNS(null, 'x2', r.x);
-        lineElem.setAttributeNS(null, 'y2', r.y);
+        lineElem.setAttributeNS(null, 'x1', line.from.x);
+        lineElem.setAttributeNS(null, 'y1', line.from.y);
+        lineElem.setAttributeNS(null, 'x2', line.to.x);
+        lineElem.setAttributeNS(null, 'y2', line.to.y);
 
         lineElem.setAttributeNS(null, 'stroke',         color);
         lineElem.setAttributeNS(null, 'stroke-width',   this.opts.bondThickness);
@@ -655,20 +584,17 @@ export default class SvgWrapper {
         let display = elementName;
 
         if (charge !== 0 && charge !== null) {
-            display += SvgWrapper.createUnicodeCharge(charge);
+            display += TextHelper.createUnicodeCharge(charge);
         }
 
         if (isotope !== 0 && isotope !== null) {
-            display = SvgWrapper.createUnicodeSuperscript(isotope) + display;
+            display = TextHelper.createUnicodeSuperscript(isotope) + display;
         }
 
         text.push([display, elementName]);
 
-        if (hydrogens === 1) {
-            text.push(['H', 'H']);
-        }
-        else if (hydrogens > 1) {
-            text.push(['H' + SvgWrapper.createUnicodeSubscript(hydrogens), 'H']);
+        if (hydrogens > 0) {
+            text.push(['H' + TextHelper.createUnicodeCount(hydrogens), 'H']);
         }
 
         // TODO: Better handle exceptions
@@ -683,21 +609,18 @@ export default class SvgWrapper {
             let pe_display = pe.element;
 
             if (pe.count > 1) {
-                pe_display += SvgWrapper.createUnicodeSubscript(pe.count);
+                pe_display += TextHelper.createUnicodeSubscript(pe.count);
             }
 
             if (pe.charge) {
-                pe_display += SvgWrapper.createUnicodeCharge(pe.charge);
+                pe_display += TextHelper.createUnicodeCharge(pe.charge);
             }
 
             text.push([pe_display, pe.element]);
 
             const hcount = pe.hydrogenCount * pe.count;
-            if (hcount === 1) {
-                text.push(['H', 'H']);
-            }
-            else if (hcount > 1) {
-                text.push(['H' + SvgWrapper.createUnicodeSubscript(hcount), 'H']);
+            if (hcount > 0) {
+                text.push(['H' + TextHelper.createUnicodeCount(hcount), 'H']);
             }
         }
 
@@ -751,10 +674,10 @@ export default class SvgWrapper {
 
     write(text, direction, x, y, singleVertex) {
         const partWidths = text.map(part =>
-            SvgWrapper.measureText(part[0], this.opts.fontSizeLarge, this.opts.fontFamily).width);
+            TextHelper.measure(part[0], this.opts.fontSizeLarge, this.opts.fontFamily).width);
 
         // Measure element name only, without charge or isotope ...
-        let bbox = SvgWrapper.measureText(text[0][1], this.opts.fontSizeLarge, this.opts.fontFamily);
+        let bbox = TextHelper.measure(text[0][1], this.opts.fontSizeLarge, this.opts.fontFamily);
 
         // For left-direction text with charges/isotopes, account for
         // the extra width from decorations without inflating the bbox
@@ -932,92 +855,6 @@ export default class SvgWrapper {
         image.src = 'data:image/svg+xml;charset-utf-8,' + encodeURIComponent(this.svg.outerHTML);
     }
 
-    static createUnicodeSubscript(n) {
-        let result = '';
-
-        n.toString().split('').forEach((d) => {
-            result += ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'][parseInt(d)];
-        });
-
-        return result;
-    }
-
-    static createUnicodeSuperscript(n) {
-        let result = '';
-
-        n.toString().split('').forEach((d) => {
-            let parsed = parseInt(d);
-            if (Number.isFinite(parsed)) {
-                result += ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'][parsed];
-            }
-        });
-
-        return result;
-    }
-
-    static replaceNumbersWithSubscript(text) {
-        let subscriptNumbers = {0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉'};
-
-        for (const [key, value] of Object.entries(subscriptNumbers)) {
-            text = text.replaceAll(key, value);
-        }
-
-        return text;
-    }
-
-    static measureText(text, fontSize, fontFamily) {
-        const element = document.createElement('canvas');
-        const ctx = element.getContext('2d');
-        // In some environments (Node.js, JSDOM, CI runners) the canvas element
-        // exists but there is no graphics backend behind it causing getContext('2d')
-        // to return null
-        // Fall back to arithmetic estimation so the layout doesn't break
-        if (!ctx) {
-            return SvgWrapper.estimateTextSize(text, fontSize);
-        }
-
-        // In Firefox, the measureText() function is inconsistent at small font sizes.
-        // So measure a large(ish) font, then scale the measurements later.
-        const scale = fontSize / 16;
-        ctx.font = `16pt ${fontFamily}`;
-        const textMetrics = ctx.measureText(text);
-
-        const w = Math.abs(textMetrics.actualBoundingBoxLeft)   + Math.abs(textMetrics.actualBoundingBoxRight);
-        const h = Math.abs(textMetrics.actualBoundingBoxAscent) + Math.abs(textMetrics.actualBoundingBoxDescent);
-
-        return {
-            width:  w * scale,
-            height: h * scale,
-        };
-    }
-
-    static estimateTextSize(text, fontSize) {
-        let width = 0;
-
-        for (const char of String(text)) {
-            if (char === ' ') {
-                width += 0.35;
-            }
-            else if (/[A-Z]/.test(char)) {
-                width += 0.68;
-            }
-            else if (/[a-z]/.test(char)) {
-                width += 0.56;
-            }
-            else if (/[0-9]/.test(char)) {
-                width += 0.55;
-            }
-            else {
-                width += 0.45;
-            }
-        }
-
-        return {
-            width:  fontSize * width,
-            height: fontSize,
-        };
-    }
-
     /**
      * Convert an SVG to a canvas. Warning: This happens async!
      *
@@ -1092,14 +929,14 @@ export default class SvgWrapper {
 
         let lines = [];
         text.split('\n').forEach((line) => {
-            let dims = SvgWrapper.measureText(line, fontSize, fontFamily);
+            let dims = TextHelper.measure(line, fontSize, fontFamily);
             if (dims.width >= maxWidth) {
                 const words  = line.split(' ');
                 let   offset = 0;
 
                 for (let i = 0; i < words.length; i++) {
                     const part     = words.slice(offset, i + 1).join(' ');
-                    const partDims = SvgWrapper.measureText(part, fontSize, fontFamily);
+                    const partDims = TextHelper.measure(part, fontSize, fontFamily);
 
                     if (partDims.width > maxWidth && i > offset) {
                         lines.push(words.slice(offset, i).join(' '));
@@ -1125,7 +962,7 @@ export default class SvgWrapper {
             tspanElem.setAttributeNS(null, 'y', `${i + 1}em`);
             textElem.appendChild(tspanElem);
 
-            const dims = SvgWrapper.measureText(line, fontSize, fontFamily);
+            const dims = TextHelper.measure(line, fontSize, fontFamily);
             maxLineWidth = Math.max(maxLineWidth, dims.width);
         });
 
@@ -1135,7 +972,6 @@ export default class SvgWrapper {
         svg.appendChild(textElem);
 
         // The extra 0.4 here is to account for any subscripts on the bottom line.
-        // The factor of 4 / 3 is to convert from points to CSS pixels (1in = 72pt = 96px).
-        return {svg: svg, width: maxLineWidth, height: (lines.length + 0.4) * fontSize * 4 / 3};
+        return {svg: svg, width: maxLineWidth, height: (lines.length + 0.4) * TextHelper.pt2px(fontSize)};
     }
 }

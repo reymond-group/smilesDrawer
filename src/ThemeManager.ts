@@ -1,16 +1,23 @@
+import {Theme}    from './Types';
+import {ThemeMap} from './Types';
+
 export default class ThemeManager {
-    constructor(colors, theme) {
+    colors: ThemeMap;
+    theme:  Theme;
+
+    constructor(colors: ThemeMap, theme: string) {
         this.colors = colors;
-        this.theme = this.colors[theme];
+        this.theme  = this.colors[theme];
     }
 
     /**
      * Returns the hex code of a color associated with a key from the current theme.
      *
-     * @param {String} key The color key in the theme (e.g. C, N, BACKGROUND, ...).
-     * @returns {String} A color hex value.
+     * @param key - The color key in the theme (e.g. C, N, BACKGROUND, ...).
+     *
+     * @returns A color hex value.
      */
-    getColor(key) {
+    getColor(key: string): string {
         if (key) {
             key = key.toUpperCase();
 
@@ -26,9 +33,9 @@ export default class ThemeManager {
      * Sets the theme to the specified string if it exists. If it does not, this
      * does nothing.
      *
-     * @param {String} theme the name of the theme to switch to
+     * @param theme - The name of the theme to switch to
      */
-    setTheme(theme) {
+    setTheme(theme: string): void {
         if (theme in this.colors) {
             this.theme = this.colors[theme];
         }

@@ -10,7 +10,6 @@
 // To understand why we need both getRings(MCB) and getRingsForLayout(Relevant Cycles) check
 // `CycleBasis.js`
 
-// @ts-check
 import Graph from './Graph';
 import {minimumCycleBasis, relevantCycles, matrixToAdjList} from './CycleBasis';
 
@@ -20,11 +19,12 @@ export default class SSSR {
      * Returns an array containing arrays, each representing a ring from the
      * minimum cycle basis (MCB / SSSR) of the graph.
      *
-     * @param {Graph} graph A Graph object.
-     * @param {Boolean} [_experimental=false] Whether or not to use experimental SSSR (UNUSED).
-     * @returns {Array[]} An array containing arrays, each representing a ring.
+     * @param graph         - A Graph object.
+     * @param _experimental - Whether or not to use experimental SSSR (UNUSED).
+     *
+     * @returns An array of arrays of vertex ids, each representing a ring.
      */
-    static getRings(graph, _experimental = false) {
+    static getRings(graph: Graph, _experimental: boolean = false): number[][] {
         return SSSR._findRings(graph, false);
     }
 
@@ -35,25 +35,27 @@ export default class SSSR {
      * minimum-weight cycles that includes all symmetric faces. Use this for
      * depiction; use getRings() for chemistry (aromaticity, ring membership).
      *
-     * @param {Graph} graph A Graph object.
-     * @param {Boolean} [_experimental=false] Whether or not to use experimental SSSR (UNUSED).
-     * @returns {Array[]} An array containing arrays, each representing a ring.
+     * @param graph         - A Graph object.
+     * @param _experimental - Whether or not to use experimental SSSR (UNUSED).
+     *
+     * @returns An array of arrays of vertex ids, each representing a ring.
      */
-    static getRingsForLayout(graph, _experimental = false) {
+    static getRingsForLayout(graph: Graph, _experimental: boolean = false): number[][] {
         return SSSR._findRings(graph, true);
     }
 
     /**
      * Internal ring finder shared by getRings and getRingsForLayout.
      *
-     * @param {Graph} graph A Graph object.
-     * @param {Boolean} forLayout If true, return relevant cycles; otherwise MCB.
-     * @returns {Array[]} An array of rings (each ring is an array of vertex ids).
+     * @param graph     - A Graph object.
+     * @param forLayout - If true, return relevant cycles; otherwise MCB.
+     *
+     * @returns An array of arrays of vertex ids, each representing a ring.
      */
-    static _findRings(graph, forLayout) {
+    static _findRings(graph: Graph, forLayout: boolean): number[][] {
         // Get the adjacency matrix of the graph with all bridges removed
         // this returns one set per connected component (e.g. 1 for benzene and 2 for [Na+].[Cl-])
-        let adjacencyMatrix = graph.getComponentsAdjacencyMatrix();
+        const adjacencyMatrix = graph.getComponentsAdjacencyMatrix();
         if (adjacencyMatrix.length === 0) {
             return [];
         }
@@ -61,36 +63,30 @@ export default class SSSR {
         // Note: We get the matrix and not a list because that's what Graph.js exposes
         // if (or when) we rewrite Graph we could change it as this code is
         // essentially transforming matrix -> list
-        let connectedComponents = Graph.getConnectedComponents(adjacencyMatrix);
-        let rings = [];
+        const connectedComponents = Graph.getConnectedComponents(adjacencyMatrix);
+        const rings = [];
 
-        for (let i = 0; i < connectedComponents.length; i++) {
-            let connectedComponent = connectedComponents[i];
-            // extracts kxk submatrix for just the k vertices in i component
+        for (const component of connectedComponents) {
+            // extracts kxk submatrix for just the k vertices in a component
             // the index will be local (0 to N) and not global vertex IDs
             // this becomes relevant later on because DrawerBase cosumes global vertex Ids
-            let ccAdjacencyMatrix = graph.getSubgraphAdjacencyMatrix([...connectedComponent]);
+            const ccAdjacencyMatrix = graph.getSubgraphAdjacencyMatrix(component);
 
-            // Convert adjacency matrix to adjacency list for Vismara algorithm
-            // (neighbor list per vertex)
-            let adjList = matrixToAdjList(ccAdjacencyMatrix);
+            // Convert adjacency matrix to adjacency list for Vismara algorithm (neighbor list per vertex)
+            // TODO: There's a Graph.getSubgraphAdjacencyList() function - should we use that directly?
+            const adjList = matrixToAdjList(ccAdjacencyMatrix);
 
             // Run the appropriate cycle finder
-            let cyclePaths = forLayout
+            const cycles = forLayout
                 ? relevantCycles(adjList)
                 : minimumCycleBasis(adjList);
 
             // Convert closed paths to vertex ID arrays, mapping local
             // component indices back to global vertex IDs (DrawerBase needs it)
-            for (let j = 0; j < cyclePaths.length; j++) {
-                let path = cyclePaths[j];
-                // path is closed: [v0, v1, ..., vn, v0]. Extract unique vertices.
-                // path is closed because Vismara needs it
-                let ring = [];
-                for (let k = 0; k < path.length - 1; k++) {
-                    ring.push(connectedComponent[path[k]]);
-                }
-                rings.push(ring);
+            for (const cycle of cycles) {
+                // Path is closed (v0, v1, ..., vn, v0) because Vismara needs it
+                cycle.pop(); // Remove the duplicate vertex
+                rings.push(cycle.map(vid => component[vid]));
             }
         }
 
@@ -100,18 +96,15 @@ export default class SSSR {
     /**
      * Creates a printable string from a matrix (2D array).
      *
-     * @param {Array[]} matrix A 2D array.
-     * @returns {String} A string representing the matrix.
+     * @param matrix - A 2D array.
+     *
+     * @returns A string representing the matrix.
      */
-    static matrixToString(matrix) {
+    static matrixToString(matrix: number[][]): string {
         let str = '';
 
-        for (let i = 0; i < matrix.length; i++) {
-            for (let j = 0; j < matrix[i].length; j++) {
-                str += matrix[i][j] + ' ';
-            }
-
-            str += '\n';
+        for (const row of matrix) {
+            str += row.join(' ') + '\n';
         }
 
         return str;
@@ -120,16 +113,17 @@ export default class SSSR {
     /**
      * Checks whether or not two sets are equal (contain the same elements).
      *
-     * @param {Set<Number>} setA A set.
-     * @param {Set<Number>} setB A set.
-     * @returns {Boolean} A boolean indicating whether or not the two sets are equal.
+     * @param setA - A set.
+     * @param setB - A set.
+     *
+     * @returns A boolean indicating whether or not the two sets are equal.
      */
-    static areSetsEqual(setA, setB) {
+    static areSetsEqual<T>(setA: Set<T>, setB: Set<T>): boolean {
         if (setA.size !== setB.size) {
             return false;
         }
 
-        for (let element of setA) {
+        for (const element of setA) {
             if (!setB.has(element)) {
                 return false;
             }
@@ -139,14 +133,19 @@ export default class SSSR {
     }
 
     /**
-     * Checks whether or not a set (setA) is a superset of another set (setB).
+     * Checks whether or not setA is a superset of setB.
      *
-     * @param {Set<Number>} setA A set.
-     * @param {Set<Number>} setB A set.
-     * @returns {Boolean} A boolean indicating whether or not setB is a superset of setA.
+     * @param setA - A set.
+     * @param setB - A set.
+     *
+     * @returns A boolean indicating whether or not setA is a superset of setB.
      */
-    static isSupersetOf(setA, setB) {
-        for (let element of setB) {
+    static isSupersetOf<T>(setA: Set<T>, setB: Set<T>): boolean {
+        if (setA.size < setB.size) {
+            return false;
+        }
+
+        for (const element of setB) {
             if (!setA.has(element)) {
                 return false;
             }

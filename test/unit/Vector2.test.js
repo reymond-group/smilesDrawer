@@ -14,13 +14,6 @@ describe('Vector2', () => {
             expect(v.x).toBe(3);
             expect(v.y).toBe(4);
         });
-
-        it('should copy from another Vector2', () => {
-            const a = new Vector2(5, 7);
-            const b = new Vector2(a);
-            expect(b.x).toBe(5);
-            expect(b.y).toBe(7);
-        });
     });
 
     describe('clone', () => {
@@ -50,9 +43,9 @@ describe('Vector2', () => {
             expect(a.y).toBe(4);
         });
 
-        it('multiplyScalar() should scale both components', () => {
+        it('multiply() should scale both components', () => {
             const v = new Vector2(3, 4);
-            v.multiplyScalar(2);
+            v.multiply(2);
             expect(v.x).toBe(6);
             expect(v.y).toBe(8);
         });
@@ -141,6 +134,18 @@ describe('Vector2', () => {
             const result = Vector2.subtract(new Vector2(5, 7), new Vector2(2, 3));
             expect(result.x).toBe(3);
             expect(result.y).toBe(4);
+        });
+
+        it('multiply() should return new vector', () => {
+            const result = Vector2.multiply(new Vector2(1, 2), 13);
+            expect(result.x).toBe(13);
+            expect(result.y).toBe(26);
+        });
+
+        it('divide() should return new vector', () => {
+            const result = Vector2.divide(new Vector2(15, 27), 3);
+            expect(result.x).toBe(5);
+            expect(result.y).toBe(9);
         });
 
         it('midpoint() should return center', () => {
