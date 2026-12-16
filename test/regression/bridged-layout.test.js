@@ -30,9 +30,7 @@ function expectBridgeAtomInside(smiles) {
 
     expect(bridgeAtom).toBeDefined();
 
-    const bridgeNodes = bridgeAtom.neighbours
-        .map((id) => vertices[id])
-        .filter((vertex) => vertex.value.isBridgeNode);
+    const bridgeNodes = bridgeAtom.neighbours.filter((vertex) => vertex.value.isBridgeNode);
 
     expect(bridgeNodes.length).toBeGreaterThan(1);
 

@@ -447,7 +447,7 @@ export default class SvgDrawer {
             else if (atom.isDrawn && (isExplicit || atom.drawExplicit)) {
                 if (opts.atomVisualization === 'default') {
                     const attachedPseudoElements = atom.getAttachedPseudoElements();
-                    let dir = vertex.getTextDirection(graph.vertices, atom.hasAttachedPseudoElements);
+                    let dir = vertex.getTextDirection(vertex.isTerminal());
 
                     // Draw to the right if the whole molecule is concatenated into one string
                     if (atom.hasAttachedPseudoElements && graph.vertices.length === Object.keys(attachedPseudoElements).length + 1) {
@@ -461,10 +461,10 @@ export default class SvgDrawer {
                     svgWrapper.drawBall(vertex.position.x, vertex.position.y, element);
                 }
             }
-            else if (vertex.getNeighbourCount() === 2 && vertex.forcePositioned == true) {
+            else if (vertex.neighbours.length === 2 && vertex.forcePositioned == true) {
                 // If there is a carbon which bonds are in a straight line, draw a dot
-                const a     = graph.vertices[vertex.neighbours[0]].position;
-                const b     = graph.vertices[vertex.neighbours[1]].position;
+                const a = vertex.neighbours[0].position;
+                const b = vertex.neighbours[1].position;
                 const angle = Vector2.threePointangle(vertex.position, a, b);
 
                 if (Math.abs(Math.PI - angle) < 0.1) {

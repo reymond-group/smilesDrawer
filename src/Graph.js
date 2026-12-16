@@ -59,10 +59,8 @@ export default class Graph {
         atom.ringbonds = node.ringbonds;
         atom.bracket = node.atom.element ? node.atom : null;
 
-        let vertex = new Vertex(atom);
         let parentVertex = this.vertices[parentVertexId];
-
-        this.addVertex(vertex);
+        let vertex = this.addVertex(atom, parentVertex);
 
         if (atom.idx !== null) {
             this.atomIdxToVertexId.push(vertex.id);
@@ -70,16 +68,9 @@ export default class Graph {
 
         // Add the id of this node to the parent as child
         if (parentVertexId !== null) {
-            vertex.setParentVertexId(parentVertexId);
-            parentVertex.addChild(vertex.id);
-
-            // In addition create a spanningTreeChildren property, which later will
-            // not contain the children added through ringbonds
-            parentVertex.spanningTreeChildren.push(vertex.id);
-
             // Add edge between this node and its parent
             const bond = isBranch ? vertex.value.branchBond : parentVertex.value.bondType;
-            const edge = this.addEdge(parentVertexId, vertex.id, bond || '-');
+            this.addEdge(parentVertexId, vertex.id, bond || '-');
         }
 
         let offset = node.ringbondCount + 1;
@@ -128,14 +119,14 @@ export default class Graph {
     /**
      * Add a vertex to the graph.
      *
-     * @param {Vertex} vertex A new vertex.
-     * @returns {Number} The vertex id of the new vertex.
+     * @param {Atom}    atom   - The atom to create a vertex for.
+     * @param {?Vertex} parent - The parent vertex, if any.
+     * @returns {Vertex} The vertex id of the new vertex.
      */
-    addVertex(vertex) {
-        vertex.id = this.vertices.length;
+    addVertex(atom, parent) {
+        const vertex = new Vertex(this.vertices.length, atom, parent);
         this.vertices.push(vertex);
-
-        return vertex.id;
+        return vertex;
     }
 
     /**
@@ -159,9 +150,6 @@ export default class Graph {
 
         source.value.bondCount += edge.weight;
         target.value.bondCount += edge.weight;
-
-        source.edges.push(edge.id);
-        target.edges.push(edge.id);
 
         return edge;
     }
@@ -189,8 +177,8 @@ export default class Graph {
         let edgeIds = [];
         let vertex = this.vertices[vertexId];
 
-        for (let i = 0; i < vertex.neighbours.length; i++) {
-            edgeIds.push(this.vertexIdsToEdgeId[vertexId + '_' + vertex.neighbours[i]]);
+        for (const neighbour of vertex.neighbours) {
+            edgeIds.push(this.vertexIdsToEdgeId[vertexId + '_' + neighbour.id]);
         }
 
         return edgeIds;
@@ -468,8 +456,8 @@ export default class Graph {
 
         for (let i = 0; i < perimeter.length; i++) {
             let id = perimeter[i];
-            let neighbours = this.vertices[id].neighbours.filter(neighbourId => perimeterSet.has(neighbourId));
-            adjacency.set(id, neighbours);
+            let neighbours = this.vertices[id].neighbours.filter(neighbour => perimeterSet.has(neighbour.id));
+            adjacency.set(id, neighbours.map(neighbour => neighbour.id));
 
             if (neighbours.length !== 2) {
                 return perimeter;
@@ -554,11 +542,10 @@ export default class Graph {
 
             callback(vertex);
 
-            for (let i = 0; i < vertex.neighbours.length; i++) {
-                let v = vertex.neighbours[i];
-                if (!visited[v]) {
-                    visited[v] = true;
-                    queue.push(v);
+            for (const neighbour of vertex.neighbours) {
+                if (!visited[neighbour.id]) {
+                    visited[neighbour.id] = true;
+                    queue.push(neighbour.id);
                 }
             }
         }
@@ -576,16 +563,18 @@ export default class Graph {
             return 0;
         }
 
-        let neighbours = this.vertices[vertexId].getSpanningTreeNeighbours(parentVertexId);
-        let max = 0;
+        const vertex = this.vertices[vertexId];
+        const parent = this.vertices[parentVertexId];
+        let   max    = 0;
 
-        for (let i = 0; i < neighbours.length; i++) {
-            let childId = neighbours[i];
-            let d = this.getTreeDepth(childId, vertexId);
-
-            if (d > max) {
-                max = d;
-            }
+        for (const child of vertex.children) {
+            if (child === parent) continue;
+            const d = this.getTreeDepth(child.id, vertex.id);
+            if (d > max) max = d;
+        }
+        if (vertex.parent !== null && vertex.parent !== parent) {
+            const d = this.getTreeDepth(vertex.parent.id, vertex.id);
+            if (d > max) max = d;
         }
 
         return max + 1;
@@ -614,14 +603,16 @@ export default class Graph {
         visited[vertexId] = 1;
 
         let vertex = this.vertices[vertexId];
-        let neighbours = vertex.getNeighbours(parentVertexId);
+        let parent = this.vertices[parentVertexId];
 
         if (!ignoreFirst || depth > 1) {
             callback(vertex);
         }
 
-        for (let i = 0; i < neighbours.length; i++) {
-            this.traverseTree(neighbours[i], vertexId, callback, maxDepth, ignoreFirst, depth + 1, visited);
+        for (const neighbour of vertex.neighbours) {
+            if (neighbour !== parent) {
+                this.traverseTree(neighbour.id, vertexId, callback, maxDepth, ignoreFirst, depth + 1, visited);
+            }
         }
     }
 
@@ -898,14 +889,14 @@ export default class Graph {
                     continue;
                 }
 
-                let neighbours = vertex.neighbours.filter(neighbourId => perimeterSet.has(neighbourId));
+                let neighbours = vertex.neighbours.filter(neighbour => perimeterSet.has(neighbour.id));
                 let point = new Vector2(center.x, center.y);
 
                 if (neighbours.length > 0) {
                     point = new Vector2(0.0, 0.0);
 
-                    for (let j = 0; j < neighbours.length; j++) {
-                        point.add(initialPositions.get(neighbours[j]));
+                    for (const neighbour of neighbours) {
+                        point.add(initialPositions.get(neighbour.id));
                     }
 
                     point.divide(neighbours.length);
