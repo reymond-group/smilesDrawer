@@ -95,8 +95,8 @@ export default class RingConnection {
             let v2NeighbourSet = new Set(vertices[v2].neighbours);
 
             for (let n of vertices[v1].neighbours) {
-                if (n !== v2 && v2NeighbourSet.has(n)) {
-                    let nRings = vertices[n].value.rings;
+                if (n.id !== v2 && v2NeighbourSet.has(n)) {
+                    let nRings = n.value.rings;
                     if (nRings.includes(this.firstRingId) || nRings.includes(this.secondRingId)) {
                         return true;
                     }

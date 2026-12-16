@@ -13,10 +13,10 @@ import Vector2   from '../../src/Vector2';
 
 const expectWedges = vi.defineHelper((graph, centerId, wedgeIds) => {
     const center = graph.vertices[centerId];
-    for (const nid of center.neighbours) {
-        const text = `(${centerId} -> ${nid})`;
-        const edge = graph.getEdge(centerId, nid);
-        if (wedgeIds.includes(nid)) {
+    for (const neighbour of center.neighbours) {
+        const text = `(${centerId} -> ${neighbour.id})`;
+        const edge = graph.getEdge(centerId, neighbour.id);
+        if (wedgeIds.includes(neighbour.id)) {
             expect(edge.wedge, `Edge ${text} should be a wedge`).toBeOneOf(['up', 'down']);
         }
         else {
