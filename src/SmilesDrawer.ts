@@ -200,7 +200,7 @@ export default class SmilesDrawer {
         target:    unknown,
         theme:     string,
         weights?:  number[],
-        callback?: SuccessCallback
+        callback?: SuccessCallback,
     ): void {
         const parseTree = Parser.parse(smiles);
 
@@ -270,7 +270,7 @@ export default class SmilesDrawer {
             });
         }
         else {
-            throw Error('Second argument was not a drawable element of a CSS selector.');
+            throw Error('Second argument was not a drawable element or a CSS selector.');
         }
     }
 
@@ -280,7 +280,7 @@ export default class SmilesDrawer {
         theme:     string,
         settings:  SettingsObject,
         weights?:  ReactionWeights,
-        callback?: SuccessCallback
+        callback?: SuccessCallback,
     ): void {
         const reaction = ReactionParser.parse(smiles);
 
@@ -356,7 +356,7 @@ export default class SmilesDrawer {
             });
         }
         else {
-            throw Error('Second argument was not a drawable element of a CSS selector.');
+            throw Error('Second argument was not a drawable element or a CSS selector.');
         }
     }
 
@@ -387,11 +387,16 @@ export default class SmilesDrawer {
 
     /**
      *
-     * @param {HTMLImageElement|HTMLCanvasElement|SVGElement} element
-     * @param svg
+     * @param element - An element to get dimensions from (?).
+     * @param svg     - An optional SVG element (?).
      * @returns The width and height.
      */
-    getDimensions(element, svg?: SVGSVGElement): {w: number, h: number} {
+    getDimensions(
+        element: HTMLImageElement | HTMLCanvasElement | OffscreenCanvas | SVGSVGElement,
+        svg?:    SVGSVGElement
+    ): {w: number, h: number} {
+        // TODO: This function is very confusing!
+        // Replace it with something straightforward.
         let w = this.drawer.opts.width;
         let h = this.drawer.opts.height;
 
@@ -401,7 +406,7 @@ export default class SmilesDrawer {
                 if (h === null) h = element.height;
             }
 
-            if (element.style) {
+            if (!(element instanceof OffscreenCanvas)) {
                 if (element.style.width !== '') {
                     w = parseInt(element.style.width);
                 }
