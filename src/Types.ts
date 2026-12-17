@@ -1,5 +1,17 @@
 export type Drawable = HTMLCanvasElement | HTMLImageElement | OffscreenCanvas | SVGSVGElement;
 
+export type PseudoElement = {
+    element:         string
+    previousElement: string
+    count:           number
+    hydrogenCount:   number
+    charge:          number
+};
+
+export type PseudoElementMap = {
+    [key: string]: PseudoElement
+};
+
 export type Theme = {
     FOREGROUND:    string // Optional in v2-
     BACKGROUND:    string // Optional in v2-
