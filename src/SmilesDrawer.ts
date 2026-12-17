@@ -1,4 +1,3 @@
-// @ts-check
 import Options        from './Options';
 import Parser         from './Parser';
 import ReactionDrawer from './ReactionDrawer';
@@ -6,23 +5,51 @@ import ReactionParser from './ReactionParser';
 import SvgDrawer      from './SvgDrawer';
 import SvgWrapper     from './SvgWrapper';
 
+import {Drawable}        from './Types';
+import {MoleculeOptions} from './Types';
+import {ReactionOptions} from './Types';
+import {ReactionWeights} from './Types';
+
+type SuccessCallback = (x: Drawable) => unknown;
+type ErrorCallback   = (x: Error)    => unknown;
+
+type SettingsObject = {
+    textAboveArrow?: string
+    textBelowArrow?: string
+};
+
 export default class SmilesDrawer {
-    constructor(moleculeOptions = {}, reactionOptions = {}) {
+    drawer:         SvgDrawer;
+    reactionDrawer: ReactionDrawer;
+
+    constructor(moleculeOptions: MoleculeOptions = {}, reactionOptions: ReactionOptions = {}) {
         this.drawer = new SvgDrawer(moleculeOptions);
 
         // moleculeOptions gets edited in reactionOptions, so clone
-        this.reactionDrawer = new ReactionDrawer(reactionOptions, JSON.parse(JSON.stringify(this.drawer.opts)));
+        this.reactionDrawer = new ReactionDrawer(reactionOptions, Options.clone(this.drawer.opts));
     }
 
-    static apply(moleculeOptions = {}, reactionOptions = {}, attribute = 'data-smiles', theme = 'light', successCallback = null, errorCallback = null) {
+    static apply(
+        moleculeOptions:  MoleculeOptions = {},
+        reactionOptions:  ReactionOptions = {},
+        attribute:        string          = 'data-smiles',
+        theme:            string          = 'light',
+        successCallback?: SuccessCallback,
+        errorCallback?:   ErrorCallback,
+    ): void {
         const drawer = new SmilesDrawer(moleculeOptions, reactionOptions);
         drawer.apply(attribute, theme, successCallback, errorCallback);
     }
 
-    apply(attribute = 'data-smiles', theme = 'light', successCallback = null, errorCallback = null) {
-        let elements = document.querySelectorAll(`[${attribute}]`);
+    apply(
+        attribute:        string          = 'data-smiles',
+        theme:            string          = 'light',
+        successCallback?: SuccessCallback,
+        errorCallback?:   ErrorCallback,
+    ) {
+        const elements = document.querySelectorAll(`[${attribute}]`);
         elements.forEach((element) => {
-            let smiles = element.getAttribute(attribute);
+            const smiles = element.getAttribute(attribute);
 
             if (smiles === null) {
                 throw Error('No SMILES provided.');
@@ -86,7 +113,7 @@ export default class SmilesDrawer {
                     }
                 }
 
-                let smilesDrawer = new SmilesDrawer(moleculeOptions, reactionOptions);
+                const smilesDrawer = new SmilesDrawer(moleculeOptions, reactionOptions);
                 smilesDrawer.draw(smiles, element, currentTheme, successCallback, errorCallback, weights);
             }
             else {
@@ -97,23 +124,30 @@ export default class SmilesDrawer {
 
     /**
      * Draw the smiles to the target.
-     * @param {String} smiles The SMILES to be depicted.
-     * @param {*} target The target element.
-     * @param {String} theme The theme.
-     * @param {?CallableFunction} successCallback The function called on success.
-     * @param {?CallableFunction} errorCallback The function called on error.
-     * @param {?Number[]|Object} weights The weights for the gaussians.
+     *
+     * @param smiles          - The SMILES to be depicted.
+     * @param target          - The target element.
+     * @param theme           - The theme name.
+     * @param successCallback - The function called on success.
+     * @param errorCallback   - The function called on error.
+     * @param weights         - The weights for the gaussians.
      */
-    draw(smiles, target, theme = 'light', successCallback = null, errorCallback = null, weights = null) {
-        // get the settings
+    draw(
+        smiles:           string,
+        target:           unknown,
+        theme:            string = 'light',
+        successCallback?: SuccessCallback,
+        errorCallback?:   ErrorCallback,
+        weights?:         ReactionWeights | number[],
+    ) {
         let rest = [];
         [smiles, ...rest] = smiles.split(' ');
-        let info = rest.join(' ');
+        const info = rest.join(' ');
 
-        let settings = {};
+        let settings: SettingsObject = {};
 
         if (info.includes('__')) {
-            let settingsString = info.substring(
+            const settingsString = info.substring(
                 info.indexOf('__') + 2,
                 info.lastIndexOf('__')
             );
@@ -126,7 +160,7 @@ export default class SmilesDrawer {
             }
         }
 
-        let defaultSettings = {
+        const defaultSettings = {
             textAboveArrow: '{reagents}',
             textBelowArrow: '',
         };
@@ -135,7 +169,7 @@ export default class SmilesDrawer {
 
         if (smiles.includes('>')) {
             try {
-                this.drawReaction(smiles, target, theme, settings, weights, successCallback);
+                this.drawReaction(smiles, target, theme, settings, weights as ReactionWeights, successCallback);
             }
             catch (err) {
                 if (errorCallback) {
@@ -148,7 +182,7 @@ export default class SmilesDrawer {
         }
         else {
             try {
-                this.drawMolecule(smiles, target, theme, weights, successCallback);
+                this.drawMolecule(smiles, target, theme, weights as number[], successCallback);
             }
             catch (err) {
                 if (errorCallback) {
@@ -161,12 +195,18 @@ export default class SmilesDrawer {
         }
     }
 
-    drawMolecule(smiles, target, theme, weights, callback) {
-        let parseTree = Parser.parse(smiles);
+    drawMolecule(
+        smiles:    string,
+        target:    unknown,
+        theme:     string,
+        weights?:  number[],
+        callback?: SuccessCallback,
+    ): void {
+        const parseTree = Parser.parse(smiles);
 
         if (target === null || target === 'svg') {
-            let svg = this.drawer.draw(parseTree, null, theme, weights);
-            let dims = this.getDimensions(svg);
+            const svg = this.drawer.draw(parseTree, null, theme, weights);
+            const dims = this.getDimensions(svg);
             svg.setAttributeNS(null, 'width', '' + dims.w);
             svg.setAttributeNS(null, 'height', '' + dims.h);
             if (callback) {
@@ -174,13 +214,13 @@ export default class SmilesDrawer {
             }
         }
         else if (target === 'canvas') {
-            let canvas = this.svgToCanvas(this.drawer.draw(parseTree, null, theme, weights));
+            const canvas = this.svgToCanvas(this.drawer.draw(parseTree, null, theme, weights));
             if (callback) {
                 callback(canvas);
             }
         }
         else if (target === 'img') {
-            let img = this.svgToImg(this.drawer.draw(parseTree, null, theme, weights));
+            const img = this.svgToImg(this.drawer.draw(parseTree, null, theme, weights));
             if (callback) {
                 callback(img);
             }
@@ -203,11 +243,10 @@ export default class SmilesDrawer {
                 callback(target);
             }
         }
-        else {
-            let elements = document.querySelectorAll(target);
+        else if (typeof target === 'string') {
+            const elements = document.querySelectorAll(target);
             elements.forEach((element) => {
-                let tag = element.nodeName.toLowerCase();
-                if (tag === 'svg') {
+                if (element instanceof SVGSVGElement) {
                     this.drawer.draw(parseTree, element, theme, weights);
                     // let dims = this.getDimensions(element);
                     // element.setAttributeNS(null, 'width', '' + dims.w);
@@ -216,13 +255,13 @@ export default class SmilesDrawer {
                         callback(element);
                     }
                 }
-                else if (tag === 'canvas') {
+                else if (element instanceof HTMLCanvasElement) {
                     this.svgToCanvas(this.drawer.draw(parseTree, null, theme, weights), element);
                     if (callback) {
                         callback(element);
                     }
                 }
-                else if (tag === 'img') {
+                else if (element instanceof HTMLImageElement) {
                     this.svgToImg(this.drawer.draw(parseTree, null, theme, weights), element);
                     if (callback) {
                         callback(element);
@@ -230,14 +269,24 @@ export default class SmilesDrawer {
                 }
             });
         }
+        else {
+            throw Error('Second argument was not a drawable element or a CSS selector.');
+        }
     }
 
-    drawReaction(smiles, target, theme, settings, weights, callback) {
-        let reaction = ReactionParser.parse(smiles);
+    drawReaction(
+        smiles:    string,
+        target:    unknown,
+        theme:     string,
+        settings:  SettingsObject,
+        weights?:  ReactionWeights,
+        callback?: SuccessCallback,
+    ): void {
+        const reaction = ReactionParser.parse(smiles);
 
         if (target === null || target === 'svg') {
-            let svg = this.reactionDrawer.draw(reaction, null, theme);
-            let dims = this.getDimensions(svg);
+            const svg = this.reactionDrawer.draw(reaction, null, theme);
+            const dims = this.getDimensions(svg);
             svg.setAttributeNS(null, 'width', '' + dims.w);
             svg.setAttributeNS(null, 'height', '' + dims.h);
             if (callback) {
@@ -245,13 +294,13 @@ export default class SmilesDrawer {
             }
         }
         else if (target === 'canvas') {
-            let canvas = this.svgToCanvas(this.reactionDrawer.draw(reaction, null, theme, weights, settings.textAboveArrow, settings.textBelowArrow));
+            const canvas = this.svgToCanvas(this.reactionDrawer.draw(reaction, null, theme, weights, settings.textAboveArrow, settings.textBelowArrow));
             if (callback) {
                 callback(canvas);
             }
         }
         else if (target === 'img') {
-            let img = this.svgToImg(this.reactionDrawer.draw(reaction, null, theme, weights, settings.textAboveArrow, settings.textBelowArrow));
+            const img = this.svgToImg(this.reactionDrawer.draw(reaction, null, theme, weights, settings.textAboveArrow, settings.textBelowArrow));
             if (callback) {
                 callback(img);
             }
@@ -274,11 +323,10 @@ export default class SmilesDrawer {
                 callback(target);
             }
         }
-        else {
-            let elements = document.querySelectorAll(target);
+        else if (typeof target === 'string') {
+            const elements = document.querySelectorAll(target);
             elements.forEach((element) => {
-                let tag = element.nodeName.toLowerCase();
-                if (tag === 'svg') {
+                if (element instanceof SVGSVGElement) {
                     this.reactionDrawer.draw(reaction, element, theme, weights, settings.textAboveArrow, settings.textBelowArrow);
                     // The svg has to have a css width and height set for the other
                     // tags, however, here it would overwrite the chosen width and height
@@ -293,13 +341,13 @@ export default class SmilesDrawer {
                         callback(element);
                     }
                 }
-                else if (tag === 'canvas') {
+                else if (element instanceof HTMLCanvasElement) {
                     this.svgToCanvas(this.reactionDrawer.draw(reaction, null, theme, weights, settings.textAboveArrow, settings.textBelowArrow), element);
                     if (callback) {
                         callback(element);
                     }
                 }
-                else if (tag === 'img') {
+                else if (element instanceof HTMLImageElement) {
                     this.svgToImg(this.reactionDrawer.draw(reaction, null, theme, weights, settings.textAboveArrow, settings.textBelowArrow), element);
                     if (callback) {
                         callback(element);
@@ -307,42 +355,48 @@ export default class SmilesDrawer {
                 }
             });
         }
+        else {
+            throw Error('Second argument was not a drawable element or a CSS selector.');
+        }
     }
 
-    isCanvas(element) {
+    isCanvas(element: unknown): element is HTMLCanvasElement | OffscreenCanvas {
         return (typeof HTMLCanvasElement !== 'undefined' && element instanceof HTMLCanvasElement)
             || (typeof OffscreenCanvas !== 'undefined' && element instanceof OffscreenCanvas);
     }
 
-    svgToCanvas(svg, canvas = null) {
-        if (canvas === null) {
+    svgToCanvas(svg: SVGSVGElement, canvas?: HTMLCanvasElement | OffscreenCanvas): HTMLCanvasElement | OffscreenCanvas {
+        if (!canvas) {
             canvas = document.createElement('canvas');
         }
 
-        let dims = this.getDimensions(canvas, svg);
-
+        const dims = this.getDimensions(canvas, svg);
         SvgWrapper.svgToCanvas(svg, canvas, dims.w, dims.h);
         return canvas;
     }
 
-    svgToImg(svg, img = null) {
-        if (img === null) {
+    svgToImg(svg: SVGSVGElement, img?: HTMLImageElement): HTMLImageElement {
+        if (!img) {
             img = document.createElement('img');
         }
 
-        let dims = this.getDimensions(img, svg);
-
+        const dims = this.getDimensions(img, svg);
         SvgWrapper.svgToImg(svg, img, dims.w, dims.h);
         return img;
     }
 
     /**
      *
-     * @param {HTMLImageElement|HTMLCanvasElement|SVGElement} element
-     * @param {SVGElement} svg
-     * @returns {{w: Number, h: Number}} The width and height.
+     * @param element - An element to get dimensions from (?).
+     * @param svg     - An optional SVG element (?).
+     * @returns The width and height.
      */
-    getDimensions(element, svg = null) {
+    getDimensions(
+        element: HTMLImageElement | HTMLCanvasElement | OffscreenCanvas | SVGSVGElement,
+        svg?:    SVGSVGElement
+    ): {w: number, h: number} {
+        // TODO: This function is very confusing!
+        // Replace it with something straightforward.
         let w = this.drawer.opts.width;
         let h = this.drawer.opts.height;
 
@@ -352,7 +406,7 @@ export default class SmilesDrawer {
                 if (h === null) h = element.height;
             }
 
-            if (element.style) {
+            if (!(element instanceof OffscreenCanvas)) {
                 if (element.style.width !== '') {
                     w = parseInt(element.style.width);
                 }

@@ -6,16 +6,10 @@ import SvgWrapper          from './SvgWrapper';
 import TextHelper          from './TextHelper';
 import ThemeManager        from './ThemeManager';
 
-import {AllMoleculeOptions} from './Types';
 import {AllReactionOptions} from './Types';
 import {MoleculeOptions}    from './Types';
 import {ReactionOptions}    from './Types';
-
-type ReactionWeights = {
-    reactants?: number[][]
-    reagents?:  number[][]
-    products?:  number[][]
-};
+import {ReactionWeights}    from './Types';
 
 // The TypeScript definition of setAttributeNS() forces value to be a string.
 // But no implementation that I've encountered does this, so let's relax a bit...
@@ -43,8 +37,7 @@ export default class ReactionDrawer {
 
         // Molecule options are merged with defaults in the drawer constructor,
         // so get them from the drawer to ensure they contain all values.
-        // TODO: Remove the conversion when SVGDrawer becomes TypeScript.
-        const molOpts = this.drawer.opts as AllMoleculeOptions;
+        const molOpts = this.drawer.opts;
 
         this.defaultOptions = {
             scale:      molOpts.scale > 0.0 ? molOpts.scale : 1.0,
