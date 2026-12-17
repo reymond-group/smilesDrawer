@@ -856,11 +856,11 @@ export default class SvgWrapper {
      */
     static svgToCanvas(
         svg:       SVGSVGElement,
-        canvas:    HTMLCanvasElement,
+        canvas:    HTMLCanvasElement | OffscreenCanvas,
         width:     number,
         height:    number,
         callback?: (HTMLCanvasElement) => void,
-    ): HTMLCanvasElement {
+    ): HTMLCanvasElement | OffscreenCanvas {
         svg.setAttributeNS(null, 'width',  width);
         svg.setAttributeNS(null, 'height', height);
 

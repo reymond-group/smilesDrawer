@@ -12,6 +12,12 @@ export type PseudoElementMap = {
     [key: string]: PseudoElement
 };
 
+export type ReactionWeights = {
+    reactants?: number[][]
+    reagents?:  number[][]
+    products?:  number[][]
+};
+
 export type Theme = {
     FOREGROUND:    string // Optional in v2-
     BACKGROUND:    string // Optional in v2-

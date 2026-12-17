@@ -1,4 +1,3 @@
-import {PseudoElement}    from './Types';
 import {PseudoElementMap} from './Types';
 
 type Bracket = {
