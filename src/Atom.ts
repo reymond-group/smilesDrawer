@@ -1,3 +1,6 @@
+import {PseudoElement}    from './Types';
+import {PseudoElementMap} from './Types';
+
 type Bracket = {
     isotope:   number
     chirality: string
@@ -9,18 +12,6 @@ type Bracket = {
 type Ringbond = {
     id:   number
     bond: string
-};
-
-type PseudoElement = {
-    element:         string
-    previousElement: string
-    count:           number
-    hydrogenCount:   number
-    charge:          number
-};
-
-type PseudoElementMap = {
-    [key: string]: PseudoElement
 };
 
 /**
