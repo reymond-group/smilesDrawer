@@ -23,7 +23,7 @@ export default {
     CH4O:      'methanol',
     C5H12O:    'MTBE',
     CH2Cl2:    'methylene chloride',
-    CH5H9NO:   'NMP',
+    C5H9NO:    'NMP',
     CH3NO2:    'nitromethane',
     C5H12:     'pentane',
     C5H5N:     'pyridine',
