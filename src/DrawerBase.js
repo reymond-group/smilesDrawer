@@ -3540,25 +3540,29 @@ export default class DrawerBase {
             }
         }
 
-        // Collect 2D positions of the other neighbors in CIP order
+        // Only the angles between the bonds matter. Bond lengths vary a lot in bridged
+        // rings, so using raw positions could reverse the winding of the triangle below.
+        const directionTo = (neighbour) => {
+            return Vector2.subtract(neighbour.position, vertex.position).normalize();
+        };
+
+        // Collect the directions of the other neighbors in CIP order. A hidden H still
+        // has a position, but we have to skip it: readers can only see the other three
+        // bonds. (H is always lowest CIP priority, so it can only be the last one.)
         let others = [];
         for (let j = 0; j < nNeighbours; j++) {
-            if (neighbours[order[j]] !== wedgeTarget) {
-                others.push(neighbours[order[j]].position);
+            const neighbour = neighbours[order[j]];
+            const isHiddenH = j === nNeighbours - 1 && !neighbour.value.isDrawn;
+            if (neighbour !== wedgeTarget && !isHiddenH) {
+                others.push(directionTo(neighbour));
             }
         }
 
-        // For 3-neighbor stereocenters (implicit H), synthesize the H position.
-        // H is lowest CIP priority and sits roughly opposite the other 3 ligands.
+        // For 3-neighbor stereocenters (implicit or hidden H), the H points straight away
+        // from the wedge, so it's right behind (or in front of) the stereocenter.
+        // H is always lowest CIP priority, so wedgeCipRank doesn't shift.
         if (others.length === 2) {
-            let wedgePos = wedgeTarget.position;
-            let cx = (wedgePos.x + others[0].x + others[1].x) / 3;
-            let cy = (wedgePos.y + others[0].y + others[1].y) / 3;
-            others.push({
-                x: 2 * vertex.position.x - cx,
-                y: 2 * vertex.position.y - cy,
-            });
-            // H is always lowest CIP priority, so wedgeCipRank doesn't shift
+            others.push(new Vector2(0, 0));
         }
 
         // Signed area of the triangle (others[0], others[1], others[2]).
