@@ -1,4 +1,5 @@
 import {describe, it, expect} from 'vitest';
+import SmilesDrawer from '../../app';
 import Parser from '../../src/Parser.js';
 
 describe('Parser', () => {
@@ -48,6 +49,11 @@ describe('Parser', () => {
     });
 
     describe('rings', () => {
+        it('preserves two-digit ring closures when cleaning SMILES', () => {
+            const smiles = 'C%10CCCCC%10';
+            expect(SmilesDrawer.clean(smiles)).toBe(smiles);
+        });
+
         it('should parse cyclohexane C1CCCCC1', () => {
             const tree = Parser.parse('C1CCCCC1');
             expect(tree.atom).toBe('C');

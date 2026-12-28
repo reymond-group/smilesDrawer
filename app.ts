@@ -30,7 +30,7 @@ export default class SmilesDrawerNS {
     * @returns The clean SMILES string.
     */
     static clean(smiles: string): string {
-        return smiles.replace(/[^A-Za-z0-9@.+\-?!()[\]{}/\\=#$:*]/g, '');
+        return smiles.replace(/[^A-Za-z0-9%@.+\-?!()[\]{}/\\=#$:*]/g, '');
     }
 
     /**
