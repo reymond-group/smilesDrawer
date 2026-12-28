@@ -9,6 +9,16 @@ describe('SmilesDrawer', () => {
         expect(drawer).toBeDefined();
     });
 
+    it('returns an SVG when OffscreenCanvas is unavailable', ({onTestFinished}) => {
+        createJSDOM();
+        vi.stubGlobal('OffscreenCanvas', undefined);
+        onTestFinished(() => vi.unstubAllGlobals());
+
+        const success = vi.fn();
+        new SmilesDrawer().drawMolecule('CCO', 'svg', 'light', null, success);
+        expect(success).toHaveBeenCalledWith(expect.any(SVGSVGElement));
+    });
+
     it('draws molecules to a canvas element target', () => {
         createJSDOM();
 
