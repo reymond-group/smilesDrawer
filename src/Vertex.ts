@@ -73,14 +73,17 @@ export default class Vertex {
     }
 
     /**
-     * Add a child vertex id to this vertex as the second child of the neighbours array,
-     * except this vertex is the first vertex of the SMILE string, then it is added as the first.
-     * This is used to get the correct ordering of neighbours for parity calculations.
-     * If a hydrogen is implicitly attached to the chiral center, insert as the third child.
+     * Insert a ring neighbour in SMILES order for parity calculations.
      * @param vertex        - The vertex to be added as a child of this vertex.
      * @param ringbondIndex - The index of the ringbond.
      */
     addRingbondChild(vertex: Vertex, ringbondIndex: number) {
+        if (this.id === 0 && this.value.bracket?.chirality) {
+            // The root has no parent. Only bracket hydrogens precede its ring bonds.
+            this.neighbours.splice((this.value.bracket.hcount ?? 0) + ringbondIndex, 0, vertex);
+            return;
+        }
+
         // TODO: This is clearly a HACK for something, but is currently
         // required to make R/S stereochemistry work correctly. Figure out
         // what's going on and replace it with something less fragile!
