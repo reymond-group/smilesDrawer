@@ -285,7 +285,7 @@ export default class SmilesDrawer {
         const reaction = ReactionParser.parse(smiles);
 
         if (target === null || target === 'svg') {
-            const svg = this.reactionDrawer.draw(reaction, null, theme);
+            const svg = this.reactionDrawer.draw(reaction, null, theme, weights, settings.textAboveArrow, settings.textBelowArrow);
             const dims = this.getDimensions(svg);
             svg.setAttributeNS(null, 'width', '' + dims.w);
             svg.setAttributeNS(null, 'height', '' + dims.h);
