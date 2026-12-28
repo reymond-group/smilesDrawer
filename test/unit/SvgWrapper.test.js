@@ -21,6 +21,15 @@ describe('SvgWrapper', () => {
         expect(drawer.preprocessor.graph.vertices.length).toBeGreaterThan(0);
     });
 
+    it('draws compact nitro groups without a stray positive charge in either direction', () => {
+        createJSDOM();
+        for (const smiles of ['O=[N+]([O-])c1ccccc1', 'c1ccccc1[N+](=O)[O-]']) {
+            const svg = new SvgDrawer().draw(Parser.parse(smiles), null);
+            const label = svg.querySelector('text');
+            expect(label.textContent).toBe(label.dataset.direction === 'left' ? 'O₂N' : 'NO₂');
+        }
+    });
+
     it('includes every text part in the viewBox', () => {
         const dom = createJSDOM();
 
