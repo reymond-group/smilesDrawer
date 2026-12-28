@@ -643,8 +643,7 @@ export default class DrawerBase {
         this.resolvePrimaryOverlaps();
 
         let overlapScore = this.getOverlapScore();
-
-        this.totalOverlapScore = this.getOverlapScore().total;
+        this.totalOverlapScore = overlapScore.total;
 
         for (let o = 0; o < this.opts.overlapResolutionIterations; o++) {
             for (let i = 0; i < this.graph.edges.length; i++) {
@@ -1644,7 +1643,7 @@ export default class DrawerBase {
                     continue;
                 }
 
-                let dist = Vector2.subtract(a.position, b.position).lengthSq();
+                let dist = a.position.distanceSq(b.position);
 
                 if (dist < this.opts.bondLengthSq) {
                     let weighted = (this.opts.bondLength - Math.sqrt(dist)) / this.opts.bondLength;
@@ -3291,17 +3290,13 @@ export default class DrawerBase {
             }
 
             for (let j = i + 1; j < this.graph.vertices.length; j++) {
-                if (this.graph.hasEdge(i, j)) {
-                    continue;
-                }
-
                 let vertexB = this.graph.vertices[j];
                 if (!vertexB.value.isDrawn) {
                     continue;
                 }
 
                 let distance = vertexA.position.distance(vertexB.position);
-                if (distance < minimumDistance) {
+                if (distance < minimumDistance && !this.graph.hasEdge(i, j)) {
                     minimumDistance = distance;
                 }
             }
