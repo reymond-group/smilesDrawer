@@ -53,8 +53,11 @@ describe('SmilesDrawer', () => {
         new SmilesDrawer().draw(reaction, 'svg', 'light', success);
 
         const svg = success.mock.calls[0][0];
-        expect(svg.textContent).toContain('Step A');
-        expect(svg.textContent).toContain('90%');
+        const labels = [...svg.querySelectorAll('text.text')];
+        expect(labels.map(label => label.textContent)).toEqual(['Step A', '90%']);
+        for (const label of labels) {
+            expect(label.ownerSVGElement.getAttribute('overflow')).toBe('visible');
+        }
     });
 
     it('should parse valid JSON options', () => {
