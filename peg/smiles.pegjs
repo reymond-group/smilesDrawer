@@ -154,6 +154,7 @@ hcount = h:('H'[0-9]?) {
 }
 
 class = c:(':'([1-9][0-9]* / [0])) {
+    if (c[1] === '0') return 0;
     return Number(c[1][0] + c[1][1].join(''));
 }
 
