@@ -181,6 +181,7 @@ export default (function () {
             'bond': bond,
             'id': s[2][i][1]
           });
+          if (s[2][i][0] === '-') rings[i].explicitSingle = true;
         }
 
         for (var i = 0; i < s[3].length; i++) {
@@ -191,6 +192,8 @@ export default (function () {
           branches.push(s[6][i]);
         }
 
+        // A written '-' cannot become a double bond during kekulization.
+        if (s[4] === '-' && s[5]) s[5].explicitSingle = true;
         return {
           'atom': s[0],
           'isBracket': s[0].element ? true : false,
@@ -210,6 +213,7 @@ export default (function () {
       peg$c5 = function (b) {
         var bond = (b[1]) ? b[1] : '-';
         b[2].branchBond = bond;
+        if (b[1] === '-') b[2].explicitSingle = true;
         return b[2]
       },
       peg$c6 = function (a) {

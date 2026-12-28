@@ -70,7 +70,8 @@ export default class Graph {
         if (parentVertexId !== null) {
             // Add edge between this node and its parent
             const bond = isBranch ? vertex.value.branchBond : parentVertex.value.bondType;
-            this.addEdge(parentVertexId, vertex.id, bond || '-');
+            const edge = this.addEdge(parentVertexId, vertex.id, bond || '-');
+            if (node.explicitSingle) edge.explicitSingle = true;
         }
 
         let offset = node.ringbondCount + 1;

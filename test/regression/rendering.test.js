@@ -79,6 +79,47 @@ describe('Rendering: regression cases', () => {
     }
 });
 
+describe('Kekulé drawing', () => {
+    it('replaces the aromatic circle with solid doubles only when requested', () => {
+        createJSDOM();
+        const tree = Parser.parse('c1ccccc1');
+        const normal = new SvgDrawer().draw(tree, null);
+        expect(normal.querySelectorAll('g[mask] circle')).toHaveLength(1);
+
+        const drawer = new SvgDrawer({kekulize: true});
+        const svg = drawer.draw(tree, null);
+        expect(svg.querySelectorAll('g[mask] line')).toHaveLength(9);
+        expect(svg.querySelector('g[mask] circle, [stroke-dasharray]')).toBeNull();
+        expect(drawer.preprocessor.graph.edges.every(e => e.bondType === '-')).toBe(true);
+    });
+
+    it('respects explicit singles in a chain, branch and either end of a closure', () => {
+        createJSDOM();
+        const drawer = new SvgDrawer({kekulize: true});
+        for (const smiles of ['c1cc-ccc1', 'c1cc(-ccc1)']) {
+            drawer.draw(Parser.parse(smiles), null);
+            // The single between atoms 2 and 3 forces the other alternation.
+            const pp = drawer.preprocessor;
+            expect(pp.kekuleBonds.has(pp.graph.getEdge(1, 2).id)).toBe(true);
+        }
+        for (const smiles of ['c-1-ccccc1', 'c1-ccccc-1']) {
+            // Two fixed singles at one carbon prevent a complete matching.
+            const svg = drawer.draw(Parser.parse(smiles), null);
+            expect(svg.querySelectorAll('g[mask] circle')).toHaveLength(1);
+            expect(svg.querySelectorAll('g[mask] line')).toHaveLength(6);
+        }
+    });
+
+    it('distinguishes pyrrolic and positively charged nitrogens', () => {
+        createJSDOM();
+        const drawer = new SvgDrawer({kekulize: true});
+        const indole = drawer.draw(Parser.parse('c1ccc2[nH]ccc2c1'), null);
+        expect(indole.querySelectorAll('g[mask] line')).toHaveLength(14);
+        const pyridinium = drawer.draw(Parser.parse('C[n+]1ccccc1'), null);
+        expect(pyridinium.querySelectorAll('g[mask] line')).toHaveLength(10);
+    });
+});
+
 // Complex molecules
 describe('Rendering: complex molecules', () => {
     const cases = [

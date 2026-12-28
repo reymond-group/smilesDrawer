@@ -21,6 +21,7 @@ chain = s:(atom branch* (bond? ring)* branch* bond? chain? branch*) {
             'bond': bond,
             'id': s[2][i][1]
         });
+        if (s[2][i][0] === '-') rings[i].explicitSingle = true;
     }
 
     for(var i = 0; i < s[3].length; i++) {
@@ -31,6 +32,8 @@ chain = s:(atom branch* (bond? ring)* branch* bond? chain? branch*) {
         branches.push(s[6][i]);
     }
 
+    // A written '-' cannot become a double bond during kekulization.
+    if (s[4] === '-' && s[5]) s[5].explicitSingle = true;
     return {
         'atom': s[0],
         'isBracket': s[0].element ? true : false,
@@ -51,6 +54,7 @@ chain = s:(atom branch* (bond? ring)* branch* bond? chain? branch*) {
 branch = b:('(' bond? chain ')') {
     var bond = (b[1]) ? b[1] : '-';
     b[2].branchBond = bond;
+    if (b[1] === '-') b[2].explicitSingle = true;
     return b[2]
 }
 

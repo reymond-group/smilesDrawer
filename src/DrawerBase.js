@@ -5,6 +5,7 @@ import CIP            from './CIP';
 import Edge           from './Edge';
 import Graph          from './Graph';
 import Line           from './Line';
+import kekulize       from './Kekulize';
 import MathHelper     from './MathHelper';
 import Options        from './Options';
 import Ring           from './Ring';
@@ -51,6 +52,7 @@ export default class DrawerBase {
             bondSpacing:                 0.17 * 30,
             atomVisualization:           'default',
             isomeric:                    true,
+            kekulize:                    false,
             debug:                       false,
             terminalCarbons:             false,
             showCarbons:                 'default',
@@ -843,25 +845,25 @@ export default class DrawerBase {
             }
 
             for (let j = 0; j < vertex.value.ringbonds.length; j++) {
-                let ringbondId = vertex.value.ringbonds[j].id;
-                let ringbondBond = vertex.value.ringbonds[j].bond;
+                const marker = vertex.value.ringbonds[j];
+                const ringbondId = marker.id;
 
                 // If the other ringbond id has not been discovered,
                 // add it to the open bonds map and continue.
                 // if the other ringbond id has already been discovered,
                 // create a bond between the two atoms.
                 if (!openBonds.has(ringbondId)) {
-                    openBonds.set(ringbondId, [vertex.id, ringbondBond]);
+                    openBonds.set(ringbondId, [vertex.id, marker]);
                 }
                 else {
                     let sourceVertexId = vertex.id;
-                    let targetVertexId = openBonds.get(ringbondId)[0];
-                    let targetRingbondBond = openBonds.get(ringbondId)[1];
+                    const [targetVertexId, targetMarker] = openBonds.get(ringbondId);
 
                     // The new edge goes from this vertex to the other vertex,
                     // so the bond from openBonds is the "reverse" bond.
-                    const bond = DrawerBase.getRingbondType(ringbondBond, targetRingbondBond);
-                    this.graph.addEdge(sourceVertexId, targetVertexId, bond);
+                    const bond = DrawerBase.getRingbondType(marker.bond, targetMarker.bond);
+                    const edge = this.graph.addEdge(sourceVertexId, targetVertexId, bond);
+                    if (marker.explicitSingle || targetMarker.explicitSingle) edge.explicitSingle = true;
 
                     let targetVertex = this.graph.vertices[targetVertexId];
 
@@ -880,6 +882,9 @@ export default class DrawerBase {
                 }
             }
         }
+
+        // Keep the display choice separate from the bonds used for layout and stereo.
+        this.kekuleBonds = this.opts.kekulize && !openBonds.size ? kekulize(this.graph) : null;
 
         // Get the rings in the graph (the SSSR)
         let rings = SSSR.getRings(this.graph, this.opts.experimentalSSSR);
@@ -1797,6 +1802,8 @@ export default class DrawerBase {
             }
         });
 
+        if (this.kekuleBonds) return;
+
         // Draw the aromatic-ring circle. Bridged aromatic rings still get
         // a circle as long as their 2D projection is close to a regular
         // polygon (e.g. a flat pyrrole on a bridged bicyclic). Distorted
@@ -1847,9 +1854,8 @@ export default class DrawerBase {
         // If the aromatic ring is still close to a regular polygon (e.g.
         // a flat pyrrole on a bridged bicyclic) we skip this branch and
         // let drawEdges draw the circle as usual becuase it looks better.
-        // the long term fix is to kekulise aromatic input for bridged systems in
-        // the parser (explicit single/double) Mirrors SvgDrawer.drawEdge.
-        let aromaticRing = (edge.isPartOfAromaticRing
+        const aromatic = !this.kekuleBonds && edge.isPartOfAromaticRing;
+        let aromaticRing = (aromatic
             && vertexA.value.bridgedRing !== null
             && vertexB.value.bridgedRing !== null)
             ? this.getLargestOrAromaticCommonRing(vertexA, vertexB)
@@ -1857,7 +1863,10 @@ export default class DrawerBase {
 
         let color = this.canvasWrapper.getBondColor(vertexA, vertexB);
 
-        if (edge.bondType === '=' || this.getRingbondType(vertexA, vertexB) === '=' || (aromaticRing && !this.isRingRegularPolygon(aromaticRing))) {
+        if (edge.bondType === '='
+            || (this.kekuleBonds ? this.kekuleBonds.has(edgeId) : this.getRingbondType(vertexA, vertexB) === '=')
+            || (aromaticRing && !this.isRingRegularPolygon(aromaticRing))
+        ) {
             // Always draw double bonds inside the ring
             let inRing = this.areVerticesInSameRing(vertexA, vertexB);
             let s = this.chooseSide(vertexA, vertexB, sides);
@@ -1885,7 +1894,7 @@ export default class DrawerBase {
                 line.shorten(this.opts.bondLength - this.opts.shortBondLength * this.opts.bondLength);
 
                 // The shortened edge
-                if (edge.isPartOfAromaticRing) {
+                if (aromatic) {
                     this.canvasWrapper.drawLine(line, color, true);
                 }
                 else {

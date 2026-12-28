@@ -53,6 +53,7 @@ export type AllMoleculeOptions = {
     bondThickness:   number
     bondSpacing:     number
     isomeric:        boolean
+    kekulize:        boolean
 
     // Overlap Resolution
     overlapSensitivity:          number

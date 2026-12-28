@@ -207,14 +207,14 @@ export default class SvgDrawer {
             }
         });
 
+        if (preprocessor.kekuleBonds) return;
+
         // Draw the inner circle that marks an aromatic ring (benzene as
         // hexagon + circle) rings that are part of a bridged system still
         // get the circle as long as their 2D projection is close enough to
         // a regular polygon (e.g a flat pyrrole face of a bridged bicyclic).
         // If the projection is distorted (i.e. not close to a regular polygone), we
         // skip the circle here and let drawEdge fall back to dashed bonds
-        // long term fix is to kekulise aromatic input for bridged systems in
-        // the parser so the fallback is no longer needed
         for (const ring of preprocessor.rings) {
             if (!preprocessor.isRingAromatic(ring)) continue;
 
@@ -263,17 +263,16 @@ export default class SvgDrawer {
         // If the aromatic ring is still close to a regular polygon (e.g.
         // a flat pyrrole on a bridged bicyclic) we skip this branch and let
         // drawEdges draw the circle as usual.
-        // The long-term fix is to kekulise aromatic input for bridged
-        // systems in the parser (explicit single/double) so the fallback
-        // is no longer needed.
-        const aromaticRing = (edge.isPartOfAromaticRing
+        const {kekuleBonds} = preprocessor;
+        const aromatic = !kekuleBonds && edge.isPartOfAromaticRing;
+        const aromaticRing = (aromatic
             && vertexA.value.bridgedRing !== null
             && vertexB.value.bridgedRing !== null)
             ? preprocessor.getLargestOrAromaticCommonRing(vertexA, vertexB)
             : null;
 
         if (edge.bondType === '='
-            || preprocessor.getRingbondType(vertexA, vertexB) === '='
+            || (kekuleBonds ? kekuleBonds.has(edgeId) : preprocessor.getRingbondType(vertexA, vertexB) === '=')
             || (aromaticRing && !preprocessor.isRingRegularPolygon(aromaticRing))
         ) {
             // Always draw double bonds inside the ring
@@ -302,8 +301,7 @@ export default class SvgDrawer {
 
                 line.shorten(opts.bondLength - opts.shortBondLength * opts.bondLength);
 
-                // Set dashed to true if the edge is part of an aromatic ring:
-                svgWrapper.drawLine(line, edge.isPartOfAromaticRing, color);
+                svgWrapper.drawLine(line, aromatic, color);
                 svgWrapper.drawLine(new Line(a, b), false, color);
             }
             else if (edge.center

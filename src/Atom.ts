@@ -9,8 +9,9 @@ type Bracket = {
 };
 
 type Ringbond = {
-    id:   number
-    bond: string
+    id:              number
+    bond:            string
+    explicitSingle?: boolean
 };
 
 /**

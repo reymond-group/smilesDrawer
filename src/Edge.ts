@@ -20,6 +20,7 @@ export default class Edge {
     wedge:    string;
 
     isPartOfAromaticRing: boolean;
+    explicitSingle?:      boolean;
 
     static WEIGHTS = new Map([
         ['.',  0],

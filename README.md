@@ -177,6 +177,22 @@ let options = { ... };
 let smilesDrawer = new SmilesDrawer.Drawer(options);
 ```
 
+To draw aromatic rings with alternating single and double bonds, set
+`kekulize: true` in the molecule options. For example, to draw indole:
+
+```javascript
+const drawer = new SmilesDrawer.SvgDrawer({ kekulize: true });
+const svg = drawer.draw(SmilesDrawer.Parser.parse('c1ccc2[nH]ccc2c1'), null);
+document.body.appendChild(svg);
+```
+
+This option affects the drawing only. It uses the aromatic atoms in the
+input and keeps explicit single bonds (`-`) single. If an atom is unsupported
+or no complete assignment exists, the whole molecule keeps its usual
+representation. SmilesDrawer does not validate aromaticity. Different SMILES
+traversals can select different double bonds. Use explicit bond orders when
+their exact placement matters.
+
 The following options are available:
 
 | Option                                                          | Identifier                  | Data Type                           | Default Value |
@@ -199,6 +215,7 @@ The following options are available:
 | # of overlap resolution iterations                              | overlapResolutionIterations | number                              | 1             |
 | Draw concatenated terminals and pseudo elements                 | compactDrawing              | boolean                             | true          |
 | Draw isomeric SMILES if available                               | isomeric                    | boolean                             | true          |
+| Draw aromatic rings with alternating bonds                      | kekulize                    | boolean                             | false         |
 | Debug (draw debug information to canvas)                        | debug                       | boolean                             | false         |
 | Color themes                                                    | themes                      | object                              | see below     |
 
@@ -214,6 +231,7 @@ The default options are defined as follows:
     bondSpacing: 0.17 * 30,
     atomVisualization: 'default',
     isomeric: true,
+    kekulize: false,
     debug: false,
     showCarbons: 'default',
     terminalCarbons: false,
