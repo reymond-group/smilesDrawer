@@ -2350,6 +2350,32 @@ export default class DrawerBase {
     fixDoubleBondStereo() {
         const graph = this.graph;
 
+        // Read the direction relative to this end of the double bond.
+        function stereoSide(atom, partner) {
+            let marker = null;
+            let above;
+            let count = 0;
+            for (const neighbour of atom.neighbours) {
+                if (neighbour === partner) continue;
+                const edge = graph.getEdge(atom.id, neighbour.id);
+                if (!edge || (edge.bondType !== '/' && edge.bondType !== '\\')) continue;
+                count++;
+                if (!marker || !marker.value.isDrawn) {
+                    above = (edge.sourceId === atom.id) === (edge.bondType === '/');
+                    marker = neighbour;
+                }
+            }
+            if (!marker) return null;
+
+            // A hidden H has no reliable position. Its visible counterpart
+            // lies on the opposite side of the double bond.
+            if (!marker.value.isDrawn) {
+                marker = atom.neighbours.find(n => n !== partner && n.value.isDrawn);
+                above = !above;
+            }
+            return marker ? {position: marker.position, above, count} : null;
+        }
+
         for (let i = 0; i < graph.edges.length; i++) {
             const edge = graph.edges[i];
             if (edge.bondType !== '=') continue;
@@ -2363,35 +2389,8 @@ export default class DrawerBase {
                 continue;
             }
 
-            // Find stereo-marked (/ or \) bonds on each side
-            let stereoA = null, stereoB = null;
-
-            for (const neighbour of graph.vertices[vA].neighbours) {
-                if (neighbour.id === vB) continue;
-                const e = graph.getEdge(vA, neighbour.id);
-                if (e && (e.bondType === '/' || e.bondType === '\\')) {
-                    // '/' means source is below, target is above
-                    // So neighbor's side depends on whether it's source or target
-                    let neighborAbove = (e.sourceId === vA)
-                        ? (e.bondType === '/')    // B=A/N: N above
-                        : (e.bondType === '\\');  // N\A=B: N above
-                    stereoA = {nid: neighbour.id, above: neighborAbove};
-                    break;
-                }
-            }
-
-            for (const neighbour of graph.vertices[vB].neighbours) {
-                if (neighbour.id === vA) continue;
-                const e = graph.getEdge(vB, neighbour.id);
-                if (e && (e.bondType === '/' || e.bondType === '\\')) {
-                    let neighborAbove = (e.sourceId === vB)
-                        ? (e.bondType === '/')
-                        : (e.bondType === '\\');
-                    stereoB = {nid: neighbour.id, above: neighborAbove};
-                    break;
-                }
-            }
-
+            const stereoA = stereoSide(graph.vertices[vA], graph.vertices[vB]);
+            const stereoB = stereoSide(graph.vertices[vB], graph.vertices[vA]);
             if (!stereoA || !stereoB) continue;
 
             // Expected: same above → same side → Z; different → opposite → E
@@ -2400,8 +2399,8 @@ export default class DrawerBase {
             // Actual geometry via cross products
             const posA = graph.vertices[vA].position;
             const posB = graph.vertices[vB].position;
-            const posS1 = graph.vertices[stereoA.nid].position;
-            const posS2 = graph.vertices[stereoB.nid].position;
+            const posS1 = stereoA.position;
+            const posS2 = stereoB.position;
 
             const ax = posB.x - posA.x;
             const ay = posB.y - posA.y;
@@ -2415,20 +2414,9 @@ export default class DrawerBase {
             // Geometry is wrong — reflect a subtree across the double bond axis.
             // Prefer to flip from the side with fewer stereo bonds to avoid
             // disrupting other stereo constraints at the same carbon.
-            let countA = 0, countB = 0;
-            for (const neighbour of graph.vertices[vA].neighbours) {
-                if (neighbour.id === vB) continue;
-                const e = graph.getEdge(vA, neighbour.id);
-                if (e && (e.bondType === '/' || e.bondType === '\\')) countA++;
-            }
-            for (const neighbour of graph.vertices[vB].neighbours) {
-                if (neighbour.id === vA) continue;
-                const e = graph.getEdge(vB, neighbour.id);
-                if (e && (e.bondType === '/' || e.bondType === '\\')) countB++;
-            }
-
-            const flipId  = (countA <= countB) ? vA : vB;
-            const pivotId = (countA <= countB) ? vB : vA;
+            const flipA = stereoA.count <= stereoB.count;
+            const flipId = flipA ? vA : vB;
+            const pivotId = flipA ? vB : vA;
 
             // Reflect subtree across the line through pivot in direction (ax, ay)
             const pivot = graph.vertices[pivotId].position;
