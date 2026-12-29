@@ -3637,8 +3637,19 @@ export default class DrawerBase {
                 }
             }
 
+            // In nitromethane all neighbours are terminal. Keep the methyl end of the C-N bond.
+            if (!previous && vertex.value.element === 'N' && vertex.value.bracket?.charge === 1
+                && neighbours.length === 3
+                && neighbours.some(n => n.value.element === 'O' && n.value.bondCount === 2)
+                && neighbours.some(n => n.value.element === 'O' && n.value.bracket?.charge === -1)
+            ) {
+                previous = neighbours.find(n => n.value.element === 'C' && n.value.bondCount === 1
+                    && n.value.countImplicitHydrogens() === 3);
+                if (previous) previous.value.drawExplicit = true;
+            }
+
             for (const neighbour of neighbours) {
-                if (neighbour.neighbours.length > 1) {
+                if (neighbour === previous) {
                     continue;
                 }
 
