@@ -15,7 +15,7 @@ import {createJSDOM}                from '../helpers';
 import Parser    from '../../src/Parser.js';
 import SvgDrawer from '../../src/SvgDrawer.js';
 
-function render(smiles) {
+function render(smiles, options = {}) {
     const dom = createJSDOM();
 
     const svg = dom.window.document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -23,7 +23,7 @@ function render(smiles) {
     dom.window.document.body.appendChild(svg);
 
     const tree = Parser.parse(smiles);
-    const drawer = new SvgDrawer({isomeric: true});
+    const drawer = new SvgDrawer({isomeric: true, ...options});
     drawer.draw(tree, svg, 'light', false);
     return drawer.preprocessor;
 }
@@ -210,6 +210,12 @@ describe('E/Z double bond visual geometry', () => {
 
         pp = render('N1CCCC\\C1=C\\2CCCCN2');
         expect(getVisualEZ(pp, 5, 6, 0, 11)).toBe('Z');
+    });
+
+    it('uses the visible substituents when the direction markers are on hidden H atoms', () => {
+        const options = {explicitHydrogens: false};
+        expect(getVisualEZ(render('[H]/C(F)=C(Cl)/[H]', options), 1, 3, 2, 4)).toBe('E');
+        expect(getVisualEZ(render('[H]/C(F)=C(Cl)\\[H]', options), 1, 3, 2, 4)).toBe('Z');
     });
 
     it('should handle E/Z markers at backward links', () => {
