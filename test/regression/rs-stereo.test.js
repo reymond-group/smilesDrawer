@@ -129,6 +129,15 @@ describe('winding()', () => {
 });
 
 describe('R/S visual chirality', () => {
+    it.each([
+        ['[C@]1(Br)(Cl)CCCC(F)C1', [8, 1, 2, 3]],
+        ['[C@H]1(F)CCCO1',         [1, 6, 2, 3]],
+        ['[C@H]21CCCC[C@H]1CCCC2', [1, 11, 6, 2]],
+    ])('keeps ring bonds in SMILES order at the first stereocenter in %s', (smiles, expected) => {
+        const root = render(smiles).graph.vertices[0];
+        expect(root.neighbours.map(v => v.id)).toEqual(expected);
+    });
+
     it('prefers to put wedges towards atoms not in the same ring', () => {
         let pp = render('C[C@H]1CCCC(C)C1', {explicitHydrogens: false});
         expectWedges(pp.graph, 1, [0]);
