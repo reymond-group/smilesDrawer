@@ -52,4 +52,28 @@ describe('SvgWrapper', () => {
 
         expect(viewBox[0] + viewBox[2]).toBeGreaterThanOrEqual(textStart + textWidth - 0.01);
     });
+
+    it('draws compact nitro groups without a stray positive charge in either direction', () => {
+        createJSDOM();
+        for (const smiles of ['O=[N+]([O-])c1ccccc1', 'c1ccccc1[N+](=O)[O-]']) {
+            const svg = new SvgDrawer().draw(Parser.parse(smiles), null);
+            const label = svg.querySelector('text');
+            expect(label.textContent).toBe(label.dataset.direction === 'left' ? 'O₂N' : 'NO₂');
+        }
+    });
+
+    it('keeps the methyl group and C-N bond visible in compact nitromethane', () => {
+        createJSDOM();
+        for (const smiles of ['C[N+](=O)[O-]', 'O=[N+]([O-])C']) {
+            const drawer = new SvgDrawer();
+            const svg = drawer.draw(Parser.parse(smiles), null);
+            const labels = [...svg.querySelectorAll('text')].map(t => t.textContent);
+            expect(labels).toContainEqual(expect.stringMatching(/^(CH₃|H₃C)$/));
+            expect(labels).toContainEqual(expect.stringMatching(/^(NO₂|O₂N)$/));
+            expect(svg.querySelectorAll('line')).toHaveLength(1);
+            // Leave room for both labels when the renderer has no canvas metrics.
+            const {bondLength, fontSizeLarge} = drawer.opts;
+            expect(svg.viewBox.baseVal.width).toBeGreaterThanOrEqual(bondLength + 3 * TextHelper.pt2px(fontSizeLarge));
+        }
+    });
 });

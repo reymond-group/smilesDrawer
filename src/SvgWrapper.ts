@@ -575,6 +575,16 @@ export default class SvgWrapper {
         const text    = [];
         let   display = elementName;
 
+        // Suppress the charge only when the entire group is abbreviated as NO₂.
+        if (charge === 1 && elementName === 'N' && '0O' in attachedPseudoElement && '0O-1' in attachedPseudoElement) {
+            if (Object.keys(attachedPseudoElement).length === 2
+                && attachedPseudoElement['0O'].count === 1 && attachedPseudoElement['0O-1'].count === 1
+            ) {
+                charge = 0;
+            }
+            attachedPseudoElement = {'0O': {element: 'O', count: 2, hydrogenCount: 0, previousElement: 'C', charge: 0}};
+        }
+
         if (charge !== 0 && charge !== null) {
             display += TextHelper.createUnicodeCharge(charge);
         }
@@ -587,13 +597,6 @@ export default class SvgWrapper {
 
         if (hydrogens > 0) {
             text.push(['H' + TextHelper.createUnicodeCount(hydrogens), 'H']);
-        }
-
-        // TODO: Better handle exceptions
-        // Exception for nitro (draw nitro as NO2 instead of N+O-O)
-        if (charge === 1 && elementName === 'N' && '0O' in attachedPseudoElement && '0O-1' in attachedPseudoElement) {
-            attachedPseudoElement = {'0O': {element: 'O', count: 2, hydrogenCount: 0, previousElement: 'C', charge: 0}};
-            charge = 0;
         }
 
         for (const pe of Object.values(attachedPseudoElement)) {

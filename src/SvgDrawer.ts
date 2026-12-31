@@ -107,6 +107,14 @@ export default class SvgDrawer {
         this.drawEdges(preprocessor.opts.debug);
         this.drawVertices(preprocessor.opts.debug);
 
+        // In a condensed one-bond drawing both labels can extend past the padded atom positions.
+        if (this.svgWrapper.bonds.childElementCount === 1 && this.svgWrapper.atoms.childElementCount === 2
+            && preprocessor.graph.vertices.some(v => v.value.hasAttachedPseudoElements)
+        ) {
+            this.svgWrapper.minX -= this.opts.padding;
+            this.svgWrapper.maxX += this.opts.padding;
+        }
+
         if (weights !== null) {
             this.drawWeights(weights, weightsNormalized);
         }
