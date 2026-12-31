@@ -240,12 +240,13 @@ export default class ReactionDrawer {
                 reagentsText += ', ';
             }
 
-            let text = this.drawer.getMolecularFormula(reaction.reagents[i]);
-            if (text in formulaToCommonName) {
-                text = formulaToCommonName[text];
+            const formula = this.drawer.getMolecularFormula(reaction.reagents[i]);
+            if (formula in formulaToCommonName) {
+                reagentsText += formulaToCommonName[formula];
             }
-
-            reagentsText += TextHelper.replaceNumbersWithSubscripts(text);
+            else {
+                reagentsText += TextHelper.replaceNumbersWithSubscripts(formula);
+            }
         }
 
         textAbove = textAbove.replace('{reagents}', reagentsText);

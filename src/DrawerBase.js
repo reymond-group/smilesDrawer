@@ -537,7 +537,14 @@ export default class DrawerBase {
         let molecularFormula = '';
         let counts = new Map();
 
-        let graph = data === null ? this.graph : new Graph(data, this.opts.isomeric);
+        let graph = this.graph;
+        if (data !== null) {
+            // A parse tree lacks the bonds that close the rings. Without them,
+            // the ring atoms would get too many implicit hydrogens.
+            const drawer = new DrawerBase(this.opts);
+            drawer.initDraw(data, 'light', true, []);
+            graph = drawer.graph;
+        }
 
         // Initialize element count
         for (let i = 0; i < graph.vertices.length; i++) {

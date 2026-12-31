@@ -29,5 +29,10 @@ describe('Chemical Formulae: SmilesDrawer vs RDKit', () => {
             const formula = renderAndGetFormula(test.smiles);
             expect(formula).toEqual(test.formula);
         });
+
+        it(`generates the correct formula for ${test.name} without drawing it`, () => {
+            const formula = new SvgDrawer().getMolecularFormula(Parser.parse(test.smiles));
+            expect(formula).toEqual(test.formula);
+        });
     }
 });
