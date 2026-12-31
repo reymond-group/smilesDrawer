@@ -966,6 +966,21 @@ export default class Graph {
             }
         }
 
+        // Some starting layouts can place two atoms at exactly the same point
+        // (e.g. MDS on a hexagonal prism gives an atom and its partner in the
+        // other hexagon the same coordinates). KK cannot separate such pairs:
+        // the distance between them is zero, so their energy terms are NaN and
+        // KK never picks them to move.
+        // Nudge every unpositioned vertex by a tenth of a bond length, in a
+        // direction that is different for each vertex, so no two start on the
+        // same point.
+        for (i = 0; i < length; i++) {
+            if (!arrPositioned[i]) {
+                arrPositionX[i] += Math.cos(i) * bondLength * 0.1;
+                arrPositionY[i] += Math.sin(i) * bondLength * 0.1;
+            }
+        }
+
         // Create the matrix containing the lengths
         let matLength = Array(length);
         i = length;
