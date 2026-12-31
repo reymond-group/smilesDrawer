@@ -203,4 +203,37 @@ describe('R/S visual chirality', () => {
         cw = getWinding(pp.graph, 2, [1, 9, 4]) < 0;
         expect.soft(pp.graph.getEdge(2, 1).wedge).toBe(cw ? 'up' : 'down');
     });
+
+    it('does not let the position of a hidden hydrogen reverse the wedge', () => {
+        // Hidden hydrogens still get a position from the layout, and it can
+        // be anywhere around the stereocenter.  But what a reader sees is the
+        // three visible bonds, so only their winding should matter.
+
+        // (R)-2-Butanol
+        let pp = render('CC[C@@H](C)O', {explicitHydrogens: false});
+        let cw = getWinding(pp.graph, 2, [1, 4, 5]) < 0;
+        expect.soft(pp.graph.vertices[3].value.isDrawn).toBe(false);
+        expect.soft(pp.graph.getEdge(2, 5).wedge).toBe(cw ? 'up' : 'down');
+
+        // (S)-2-Aminobutyric acid
+        pp = render('CC[C@H](N)C(=O)O', {explicitHydrogens: false});
+        cw = getWinding(pp.graph, 2, [1, 4, 5]) < 0;
+        expect.soft(pp.graph.vertices[3].value.isDrawn).toBe(false);
+        expect.soft(pp.graph.getEdge(2, 4).wedge).toBe(cw ? 'down' : 'up');
+
+        // A macrocyclic lactone (its ring bonds are almost in line)
+        pp = render('C[C@@H]1CCCCCCCCCCCCCC(=O)O1', {explicitHydrogens: false});
+        cw = getWinding(pp.graph, 1, [0, 18, 3]) < 0;
+        expect.soft(pp.graph.vertices[2].value.isDrawn).toBe(false);
+        expect.soft(pp.graph.getEdge(1, 0).wedge).toBe(cw ? 'up' : 'down');
+    });
+
+    it('does not let bonds of different lengths reverse the wedge', () => {
+        // In bridged ring systems, one bond can be much longer than the next.
+        // This one is from test/chembl.js; all ring bonds of atom 6 are on one side.
+        const pp = render('O=C1C=C2CC[C@H]3C[C@@]23c4ccccc14');
+        const cw = getWinding(pp.graph, 6, [5, 9, 8]) < 0;
+        expectWedges(pp.graph, 6, [7]);
+        expect.soft(pp.graph.getEdge(6, 7).wedge).toBe(cw ? 'up' : 'down');
+    });
 });
