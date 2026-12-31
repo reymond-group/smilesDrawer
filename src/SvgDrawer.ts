@@ -256,7 +256,7 @@ export default class SvgDrawer {
             Vector2.multiply(normals[1], 10).add(a),
         ];
 
-        // The third condition handles aromatic bonds inside a bridged ring
+        // The second condition handles aromatic bonds inside a bridged ring
         // system whose 2D projection is too distorted for the usual
         // aromatic circle (e.g. paracyclophane, triptycene). Those bonds
         // get drawn as a solid line with a dashed parallel inside the ring.
@@ -273,7 +273,6 @@ export default class SvgDrawer {
             : null;
 
         if (edge.bondType === '='
-            || preprocessor.getRingbondType(vertexA, vertexB) === '='
             || (aromaticRing && !preprocessor.isRingRegularPolygon(aromaticRing))
         ) {
             // Always draw double bonds inside the ring

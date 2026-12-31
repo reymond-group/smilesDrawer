@@ -51,6 +51,14 @@ describe('Rendering: structural motifs', () => {
 
 // Molecules that triggered bugs fixed in this PR or referenced in GitHub issues
 describe('Rendering: regression cases', () => {
+    it('keeps the bond between rings single when a ring label is reused', () => {
+        createJSDOM();
+        const tree = Parser.parse('C1C=CC=CC=1-C1=CC=CC=C1');
+        const svg = new SvgDrawer().draw(tree, null);
+        // Biphenyl has 13 bonds, six of them double.
+        expect(svg.querySelectorAll('line')).toHaveLength(19);
+    });
+
     const cases = [
         // Bridged-ring layout distortion (fixed: fused rings adjacent to bridged systems)
         ['morphine', 'CN1CC[C@]23[C@@H]4[C@H]1CC5=C2C(=C(C=C5)O)O[C@H]3[C@H](C=C4)O'],

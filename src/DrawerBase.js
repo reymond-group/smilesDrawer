@@ -1840,7 +1840,7 @@ export default class DrawerBase {
             Vector2.multiply(normals[1], 10).add(a),
         ];
 
-        // The third condition handles aromatic bonds inside a bridged ring
+        // The second condition handles aromatic bonds inside a bridged ring
         // system wher the 2D projection is too distorted for the
         // aromatic circle too look good (e.g triptycene). Those bonds
         // get drawn as a solid line with a dashed parallel inside the ring
@@ -1857,7 +1857,7 @@ export default class DrawerBase {
 
         let color = this.canvasWrapper.getBondColor(vertexA, vertexB);
 
-        if (edge.bondType === '=' || this.getRingbondType(vertexA, vertexB) === '=' || (aromaticRing && !this.isRingRegularPolygon(aromaticRing))) {
+        if (edge.bondType === '=' || (aromaticRing && !this.isRingRegularPolygon(aromaticRing))) {
             // Always draw double bonds inside the ring
             let inRing = this.areVerticesInSameRing(vertexA, vertexB);
             let s = this.chooseSide(vertexA, vertexB, sides);
