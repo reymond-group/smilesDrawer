@@ -51,6 +51,13 @@ describe('Rendering: structural motifs', () => {
 
 // Molecules that triggered bugs fixed in this PR or referenced in GitHub issues
 describe('Rendering: regression cases', () => {
+    it('resolves overlaps without using a hidden hydrogen as the nearest atom', () => {
+        createJSDOM();
+        const smiles = 'COC(=O)[C@@H]([C@H]1CCCCN1C(=O)OC[N+]2=CC=CC(=C2)C(=O)N[C@@H](CO)C(=O)O)C3=CC=CC=C3.[Cl-]';
+        const drawer = new SvgDrawer({explicitHydrogens: false});
+        expect(drawer.draw(Parser.parse(smiles), null)).toBeInstanceOf(SVGSVGElement);
+    });
+
     const cases = [
         // Bridged-ring layout distortion (fixed: fused rings adjacent to bridged systems)
         ['morphine', 'CN1CC[C@]23[C@@H]4[C@H]1CC5=C2C(=C(C=C5)O)O[C@H]3[C@H](C=C4)O'],

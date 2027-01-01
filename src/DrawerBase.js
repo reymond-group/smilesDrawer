@@ -1457,7 +1457,7 @@ export default class DrawerBase {
     }
 
     /**
-     * Returns the closest vertex (connected as well as unconnected).
+     * Returns the closest positioned vertex (connected as well as unconnected).
      *
      * @param {Vertex} vertex The vertex of which to find the closest other vertex.
      * @returns {Vertex} The closest vertex.
@@ -1469,7 +1469,7 @@ export default class DrawerBase {
         for (let i = 0; i < this.graph.vertices.length; i++) {
             let v = this.graph.vertices[i];
 
-            if (v.id === vertex.id) {
+            if (v.id === vertex.id || !v.positioned) {
                 continue;
             }
 
