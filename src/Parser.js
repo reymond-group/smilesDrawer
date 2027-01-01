@@ -336,6 +336,7 @@ export default (function () {
       peg$c76 = /^[0]/,
       peg$c77 = peg$classExpectation(["0"], false, false),
       peg$c78 = function (c) {
+        if (c[1] === '0') return 0;
         return Number(c[1][0] + c[1][1].join(''));
       },
       peg$c79 = function (i) {

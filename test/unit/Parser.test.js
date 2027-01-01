@@ -66,6 +66,13 @@ describe('Parser', () => {
     });
 
     describe('bracket atoms', () => {
+        it('distinguishes atom class zero from an omitted class', () => {
+            const tree = Parser.parse('[CH3:0][CH2:12][OH]');
+            expect(tree.atom.class).toBe(0);
+            expect(tree.next.atom.class).toBe(12);
+            expect(tree.next.next.atom.class).toBeNull();
+        });
+
         it('should parse [Na+]', () => {
             const tree = Parser.parse('[Na+]');
             expect(tree.atom.element).toBe('Na');
