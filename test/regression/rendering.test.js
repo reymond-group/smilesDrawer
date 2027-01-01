@@ -77,6 +77,12 @@ describe('Rendering: regression cases', () => {
     for (const [name, smiles] of cases) {
         it(`${name}: ${smiles}`, () => assertRendersToSVG(smiles));
     }
+
+    it('keeps the isotope label on a terminal atom in compact mode', () => {
+        createJSDOM();
+        const svg = new SvgDrawer().draw(Parser.parse('FC(F)([18F])C(Cl)Br'), null);
+        expect(svg.textContent).toContain('¹⁸F');
+    });
 });
 
 // Complex molecules

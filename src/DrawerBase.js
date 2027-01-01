@@ -3628,6 +3628,11 @@ export default class DrawerBase {
                 continue;
             }
 
+            // A condensed label cannot represent isotopes on individual terminal atoms.
+            if (neighbours.some(neighbour => neighbour.neighbours.length === 1 && neighbour.value.bracket?.isotope)) {
+                continue;
+            }
+
             // Get the previous atom (the one which is not terminal)
             let previous = null;
 
