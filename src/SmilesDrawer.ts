@@ -406,7 +406,7 @@ export default class SmilesDrawer {
                 if (h === null) h = element.height;
             }
 
-            if (!(element instanceof OffscreenCanvas)) {
+            if ('style' in element) {
                 if (element.style.width !== '') {
                     w = parseInt(element.style.width);
                 }
