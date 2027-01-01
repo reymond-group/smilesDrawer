@@ -80,7 +80,8 @@ export class TextMeasurer {
                 }
 
                 return {
-                    width:  width,
+                    // Estimated advances are in em. Return pixels per point, as canvas does.
+                    width:  TextHelper.pt2px(width),
                     height: 1.0,
                 };
             };

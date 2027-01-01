@@ -21,6 +21,19 @@ describe('SvgWrapper', () => {
         expect(drawer.preprocessor.graph.vertices.length).toBeGreaterThan(0);
     });
 
+    it('keeps the leftmost H of CCO inside the SVG without canvas metrics', () => {
+        createJSDOM();
+        const drawer = new SvgDrawer();
+        const svg = drawer.draw(Parser.parse('CCO'), null);
+        const label = svg.querySelector('text.element');
+        expect(label.textContent).toBe('HO');
+
+        // In Arial, H and O together span 1.5 em to the left of the end anchor.
+        const anchor = parseFloat(label.parentNode.style.transform.split('(')[1]);
+        const width = 1.5 * TextHelper.pt2px(drawer.opts.fontSizeLarge);
+        expect(svg.viewBox.baseVal.x).toBeLessThanOrEqual(anchor - width);
+    });
+
     it('includes every text part in the viewBox', () => {
         const dom = createJSDOM();
 

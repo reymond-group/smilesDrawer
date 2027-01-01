@@ -45,6 +45,21 @@ describe('SmilesDrawer', () => {
         expect(successCallback.mock.calls[0][0] === canvas).toBe(true);
     });
 
+    it('keeps arrow labels when returning a new reaction SVG', () => {
+        createJSDOM();
+        const success = vi.fn();
+        const reaction = 'CCO>>CC=O __{"textAboveArrow":"Step A","textBelowArrow":"90%"}__';
+
+        new SmilesDrawer().draw(reaction, 'svg', 'light', success);
+
+        const svg = success.mock.calls[0][0];
+        const labels = [...svg.querySelectorAll('text.text')];
+        expect(labels.map(label => label.textContent)).toEqual(['Step A', '90%']);
+        for (const label of labels) {
+            expect(label.ownerSVGElement.getAttribute('overflow')).toBe('visible');
+        }
+    });
+
     it('should parse valid JSON options', () => {
         createJSDOM();
 

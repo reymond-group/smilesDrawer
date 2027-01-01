@@ -931,6 +931,8 @@ export default class SvgWrapper {
                 dominant-baseline: alphabetic;
             }
         `));
+        // The display font can be wider than the measured text, especially without canvas.
+        svg.setAttributeNS(null, 'overflow', 'visible');
         svg.appendChild(style);
 
         const textElem = document.createElementNS('http://www.w3.org/2000/svg', 'text');
